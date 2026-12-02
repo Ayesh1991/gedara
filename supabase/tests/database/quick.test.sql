@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(39);
+select plan(42);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000c1101', 'quick-owner@test.local'),
@@ -102,6 +102,20 @@ select is(rpc_quick_spend('00000000-0000-0000-0000-0000000c11aa', '[{"op_id":"00
   -> 0 ->> 'status', 'replayed', 'a late resend of the deleted entry is a replay');
 select is((select count(*)::int from money_transaction where household_id = '00000000-0000-0000-0000-0000000c11aa'), 3, 'and it stays deleted');
 
+-- ── "+ litres" on a Petrol entry (v0.13.2): an ordinary edit, the database works out Rs per litre ──
+select is(rpc_quick_spend('00000000-0000-0000-0000-0000000c11aa', jsonb_build_array(jsonb_build_object(
+  'op_id', '00000000-0000-0000-0000-00000000a007', 'label', 'Petrol', 'amount', 9000, 'client_at', now(),
+  'category_id', (select category_id from quick_tile where key = 'petrol' and user_id = '00000000-0000-0000-0000-0000000c1101'),
+  'fingerprint', 'mpet7', 'line_tail', 'p7'))) -> 0 ->> 'status', 'saved', 'Petrol 9,000');
+select lives_ok($$select rpc_save_transaction((select jsonb_build_object('id', t.id, 'household_id', t.household_id, 'type', t.type,
+    'account_id', t.account_id, 'occurred_on', t.occurred_on, 'occurred_at', t.occurred_at, 'total', t.total,
+    'lines', jsonb_build_array(jsonb_build_object('raw_name', 'Petrol', 'category_id', l.category_id, 'qty', 25, 'unit_text', 'L',
+      'amount', 9000, 'destiny', 'expense', 'fingerprint', l.fingerprint)))
+  from money_transaction t join transaction_line l on l.transaction_id = t.id where t.fingerprint = 'mpet7'))$$, '25 litres added through the money RPC');
+select is((select t.fingerprint || ' ' || t.total || ' ' || l.base_qty || ' ' || round(l.price_per_base * 1000, 2) from money_transaction t
+            join transaction_line l on l.transaction_id = t.id where t.fingerprint = 'mpet7'),
+  'mpet7 9000.00 25000.0000 360.00', 'same entry and amount; 25 L = 25,000 ml; Rs 360.00 per litre');
+
 -- ── Hand-over: cash to the other wallet is a transfer, not spending ───────────
 select is(rpc_quick_spend('00000000-0000-0000-0000-0000000c11aa', jsonb_build_array(jsonb_build_object(
   'op_id', '00000000-0000-0000-0000-00000000a006', 'kind', 'handover', 'label', 'Gave cash', 'amount', 1000, 'client_at', now(),
@@ -113,10 +127,10 @@ select is((select balance from v_account_balance v join quick_prefs q on q.cash_
 -- ── The screen's one read ─────────────────────────────────────────────────────
 select is((select jsonb_array_length(s -> 'tiles') || ' tiles, ' || jsonb_array_length(s -> 'entries') || ' entries, balance ' || (s ->> 'balance')
              || ', other wallet ' || (s -> 'wallets' -> 0 ->> 'person') from rpc_quick_state('00000000-0000-0000-0000-0000000c11aa') s),
-  '14 tiles, 5 entries, balance 3780.00, other wallet Sandeepani', 'one read: tiles, my entries, my balance, her wallet');
+  '14 tiles, 6 entries, balance -5220.00, other wallet Sandeepani', 'one read: tiles, my entries, my balance, her wallet');
 select is((select count(*)::int from jsonb_array_elements(rpc_quick_state('00000000-0000-0000-0000-0000000c11aa') -> 'entries') e where e ->> 'id' is null),
   1, 'the deleted entry is listed without a transaction');
-select is((rpc_quick_state('00000000-0000-0000-0000-0000000c11aa') ->> 'since_check')::int, 4, 'four entries from my wallet since the last cash check');
+select is((rpc_quick_state('00000000-0000-0000-0000-0000000c11aa') ->> 'since_check')::int, 5, 'five entries from my wallet since the last cash check');
 
 -- ── Direct writes, viewers, the other household ───────────────────────────────
 select throws_ok($$insert into quick_entry (household_id, op_id, amount, client_at)

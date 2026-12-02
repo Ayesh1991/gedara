@@ -213,6 +213,37 @@ test('Quick spend offline: kept on the phone, sent later in order, counted once'
   expect(txs!.reduce((s, t) => s + Number(t.total), 0)).toBe(630);
 });
 
+test('Typed line and litres (v0.13.2): "tea 130 canteen" saves with a note; Petrol gets its litres', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const hh = await household();
+  watchOps(page);
+  const phone = testInfo.project.name.startsWith('phone');
+  const [tea, fuel] = phone ? [130, 4000] : [140, 4400];
+  await page.goto('/quick');
+  await expect(page.getByTestId('quick-tile-tea')).toBeVisible();
+
+  await page.getByTestId('quick-type').click();
+  await page.getByTestId('quick-line').fill(`tea ${tea} canteen`);
+  await expect(page.getByTestId('quick-line-reading')).toContainText('canteen');
+  await page.getByTestId('quick-line').press('Enter');
+  await expect.poll(async () => (await entries(hh)).filter((e) => e.amount === tea && e.transaction_id).length).toBe(1);
+  const teaTx = (await entries(hh)).find((e) => e.amount === tea && e.transaction_id)!.transaction_id!;
+  const note = await stagingAdmin().from('money_transaction').select('notes').eq('id', teaTx).single();
+  expect(note.data?.notes).toBe('canteen');
+
+  await page.getByTestId('quick-line').fill(`petrol ${fuel}`);
+  await page.getByTestId('quick-line').press('Enter');
+  await expect.poll(async () => (await entries(hh)).filter((e) => e.amount === fuel && e.transaction_id).length).toBe(1);
+  await page.getByTestId('quick-litres').click();
+  await page.getByTestId('quick-litres-input').fill('10');
+  await page.getByTestId('quick-litres-save').click();
+  const fuelTx = (await entries(hh)).find((e) => e.amount === fuel && e.transaction_id)!.transaction_id!;
+  await expect.poll(async () => {
+    const r = await stagingAdmin().from('transaction_line').select('qty, unit_text, price_per_base').eq('transaction_id', fuelTx).single();
+    return r.data ? [Number(r.data.qty), r.data.unit_text, Math.round(Number(r.data.price_per_base) * 1000)] : null;
+  }).toEqual([10, 'L', fuel / 10]);
+});
+
 test('Places: search by path and by what is kept there', async ({ page }, testInfo) => {
   const hh = await household();
   const db = userClient();

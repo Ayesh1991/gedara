@@ -3,7 +3,7 @@
 // shows as saved at once; with no signal (or an expired login) the entry waits on the phone and is
 // sent later, counted once. Gold is only the amount and the "saved" tick: the tiles are the action.
 import { Link } from '@tanstack/react-router';
-import { Check, CloudOff, Delete, Ellipsis, House, LogIn, Pencil, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
+import { Check, CloudOff, Delete, Ellipsis, Fuel, House, Keyboard, LogIn, Pencil, Smartphone, TriangleAlert, Wallet } from 'lucide-react';
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ import { outbox, type SpendOp } from '@/lib/offline';
 import { buildSpend, localStamp } from '@/lib/quick/entry';
 import { HARD_STOP, favourites, guard, learnedAmount, padPress, rankTiles, type PadKey, type Use } from '@/lib/quick/rank';
 import { markReady, markSaved, type Entry, type Snapshot, type Tile } from '@/lib/quick/state';
+import { readTyped } from '@/lib/quick/typed';
 import { hourIn, todayIn } from '@/lib/time';
 import { UNDO_MS } from '@/lib/undo';
 import { cn } from '@/lib/utils';
@@ -24,6 +25,7 @@ import { useQuick, type Identity } from './useQuick';
 const TileEditor = lazy(() => import('./TileEditor'));
 const FixEntry = lazy(() => import('./FixEntry'));
 const InstallHelp = lazy(() => import('./InstallHelp'));
+const LitresSheet = lazy(() => import('./LitresSheet'));
 
 const STARTER_KEYS = [
   'tuk', 'bus', 'tea', 'short_eats', 'meal', 'petrol', 'vendor', 'parking', 'other', 'train', 'water', 'pharmacy', 'donation', 'gave',
@@ -104,6 +106,11 @@ export function QuickScreen({ identity, signedIn, snapshot }: { identity: Identi
   const [pick, setPick] = useState<Row | null>(null);
   const [fixing, setFixing] = useState<Entry | null>(null);
   const [handover, setHandover] = useState<{ tile: Tile; amount: number } | null>(null);
+  // The typed line ("tuk 350"): open/closed and what is typed.
+  const [typing, setTyping] = useState(false);
+  const [line, setLine] = useState('');
+  // "+ litres" on a Petrol entry: the entry's transaction.
+  const [litresFor, setLitresFor] = useState<string | null>(null);
 
   const amount = typed ? Number(typed) : 0;
   const wallet = state.prefs?.cash_account_id ?? null;
@@ -141,13 +148,13 @@ export function QuickScreen({ identity, signedIn, snapshot }: { identity: Identi
     return () => window.clearTimeout(id);
   }, [asking]);
 
-  function save(tile: Tile, value: number, toAccount: string | null = null) {
+  function save(tile: Tile, value: number, toAccount: string | null = null, note: string | null = null) {
     if (!canWrite) return;
     const account = payFrom ?? identity.householdId; // no wallet known yet (first open offline): the database uses the person's own
     const op = buildSpend({
       householdId: identity.householdId, userId: identity.userId, timeZone: identity.timezone,
       entry: tile.kind, tileId: tile.id, name: tileName(tile), categoryId: tile.category_id, amount: value,
-      accountId: account, explicitAccount: oneOff !== null && oneOff !== wallet, toAccountId: toAccount,
+      accountId: account, explicitAccount: oneOff !== null && oneOff !== wallet, toAccountId: toAccount, note,
     });
     setTyped('');
     setAsking(null);
@@ -163,37 +170,66 @@ export function QuickScreen({ identity, signedIn, snapshot }: { identity: Identi
     });
   }
 
-  function tap(tile: Tile, value: number, isFavourite = false) {
-    if (!canWrite) return;
+  /** True when the entry was saved (not stopped, not waiting for a second tap or a choice). */
+  function tap(tile: Tile, value: number, isFavourite = false, note: string | null = null): boolean {
+    if (!canWrite) return false;
     if (!(value > 0)) {
       toast.message(t('quick.typeFirst'));
-      return;
+      return false;
     }
     const usual = tile.usual_amount ?? learnedAmount(tile.id, uses);
     const g = guard(value, usual);
     if (g === 'stop') {
       toast.error(t('quick.tooMuch', { max: formatLKR(HARD_STOP, { whole: true }) }));
-      return;
+      return false;
     }
     if (g === 'ask' && !isFavourite && asking !== tile.id) {
       setAsking(tile.id);
-      return;
+      return false;
     }
     if (tile.kind === 'handover') {
       if (state.wallets.length === 0) {
         toast.message(t('quick.handover.none'));
-        return;
+        return false;
       }
       if (state.wallets.length > 1) {
         setHandover({ tile, amount: value });
         setSheet('handover');
-        return;
+        return false;
       }
-      save(tile, value, state.wallets[0]!.account_id);
+      save(tile, value, state.wallets[0]!.account_id, note);
+      return true;
+    }
+    save(tile, value, null, note);
+    return true;
+  }
+
+  // The typed line reads every tile, hidden ones too ("train 40" works even with Train hidden).
+  const allTiles = useMemo(() => [...ranked, ...state.tiles.filter((x) => x.hidden)], [ranked, state.tiles]);
+  const reading = line.trim() ? readTyped(line, allTiles, tileName) : null;
+
+  function submitLine() {
+    if (!reading) return;
+    if (reading.tile && reading.amount) {
+      // A big amount asks for a second Enter, like the second tap on a tile.
+      if (tap(reading.tile, reading.amount, false, reading.note)) setLine('');
       return;
     }
-    save(tile, value);
+    if (reading.amount && !reading.tile) {
+      // An amount without a tile we know: it goes on the pad, and one tap on a tile saves it.
+      setTyped(String(Math.min(999999, Math.round(reading.amount))));
+      setLine('');
+      setTyping(false);
+      toast.message(t('quick.typed.pickTile'));
+      return;
+    }
+    toast.message(t('quick.typed.needAmount'));
   }
+
+  // Petrol entries can be given their litres once they have been sent.
+  const isPetrol = (tileId: string | null) => state.tiles.some((x) => x.id === tileId && x.key === 'petrol');
+  const sentId = (opId: string) =>
+    (outbox.resultOf(opId) as { id?: string | null } | undefined)?.id ?? state.entries.find((e) => e.op_id === opId)?.id ?? null;
 
   async function undo(opId: string) {
     setSaved(null);
@@ -361,6 +397,19 @@ export function QuickScreen({ identity, signedIn, snapshot }: { identity: Identi
               </div>
             )}
           </div>
+          {isPetrol(saved.op.tile_id) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              data-testid="quick-litres"
+              aria-label={t('quick.litres.add')}
+              disabled={!signedIn || !q.online || !sentId(saved.op.op_id)}
+              onClick={() => setLitresFor(sentId(saved.op.op_id))}
+            >
+              <Fuel className="h-4 w-4" aria-hidden />
+              {t('quick.litres.short')}
+            </Button>
+          )}
           <Button size="sm" data-testid="quick-undo" onClick={() => void undo(saved.op.op_id)}>
             {t('common.undo')}
           </Button>
@@ -409,6 +458,19 @@ export function QuickScreen({ identity, signedIn, snapshot }: { identity: Identi
           <House className="h-5 w-5" aria-hidden />
         </Link>
         <h1 className="flex-1 font-display text-[19px] font-semibold tracking-tight">{t('quick.title')}</h1>
+        {canWrite && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('quick.typed.open')}
+            aria-pressed={typing}
+            data-testid="quick-type"
+            className={cn(typing && 'bg-white/[0.08]')}
+            onClick={() => setTyping((v) => !v)}
+          >
+            <Keyboard className="h-5 w-5" aria-hidden />
+          </Button>
+        )}
         {(waitingCount > 0 || q.others > 0) && (
           <button
             type="button"
@@ -435,6 +497,40 @@ export function QuickScreen({ identity, signedIn, snapshot }: { identity: Identi
         </div>
       )}
       {!canWrite && <p className="rounded-2xl bg-white/[0.04] px-3.5 py-2.5 text-[13.5px] text-muted">{t('quick.viewer')}</p>}
+      {typing && canWrite && (
+        <form
+          className="flex flex-col gap-1.5 lg:mx-auto lg:w-full lg:max-w-[560px]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitLine();
+          }}
+        >
+          <input
+            autoFocus
+            value={line}
+            onChange={(e) => {
+              setAsking(null);
+              setLine(e.target.value);
+            }}
+            enterKeyHint="done"
+            autoComplete="off"
+            maxLength={120}
+            aria-label={t('quick.typed.label')}
+            placeholder={t('quick.typed.placeholder')}
+            data-testid="quick-line"
+            className="glass h-12 w-full rounded-2xl px-4 text-[16px] outline-none placeholder:text-faint focus:border-accent-b"
+          />
+          <p className="min-h-5 px-1 text-[12.5px] text-muted" aria-live="polite" data-testid="quick-line-reading">
+            {reading?.tile && reading.amount
+              ? `→ ${reading.tile.icon ?? ''} ${tileName(reading.tile)} · ${formatLKR(reading.amount)}${reading.note ? ` · “${reading.note}”` : ''}${asking === reading.tile.id ? ` · ${t('quick.typed.again')}` : ''}`
+              : reading?.amount
+                ? t('quick.typed.noTile')
+                : reading?.tile
+                  ? t('quick.typed.needAmount')
+                  : t('quick.typed.hint')}
+          </p>
+        </form>
+      )}
       {signedIn && q.error && state.tiles.length === 0 && (
         <p className="rounded-2xl bg-white/[0.04] px-3.5 py-2.5 text-[13.5px] text-muted">{t('quick.loadError')}</p>
       )}
@@ -547,6 +643,18 @@ export function QuickScreen({ identity, signedIn, snapshot }: { identity: Identi
                   <Pencil className="h-4 w-4" aria-hidden />
                   {t('quick.fix')}
                 </Button>
+                {isPetrol(pick.entry.tile_id) && pick.entry.id && (
+                  <Button
+                    disabled={!signedIn || !q.online}
+                    onClick={() => {
+                      setLitresFor(pick.entry.id);
+                      setPick(null);
+                    }}
+                  >
+                    <Fuel className="h-4 w-4" aria-hidden />
+                    {t('quick.litres.add')}
+                  </Button>
+                )}
               </>
             ) : (
               <p className="text-[13.5px] text-muted">{t('quick.fixLater')}</p>
@@ -590,6 +698,7 @@ export function QuickScreen({ identity, signedIn, snapshot }: { identity: Identi
       <Suspense fallback={null}>
         {sheet === 'edit' && <TileEditor identity={identity} state={state} onClose={() => setSheet(null)} onChanged={q.refresh} />}
         {sheet === 'install' && <InstallHelp onClose={() => setSheet(null)} />}
+        {litresFor && <LitresSheet householdId={identity.householdId} transactionId={litresFor} onClose={() => setLitresFor(null)} />}
         {fixing && (
           <FixEntry
             identity={identity}

@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readBarcodes } from 'zxing-wasm/reader';
+import { createRequire } from 'node:module';
+import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
+
+// The decoder's WASM file comes from the installed package, not from the internet (zxing-wasm's
+// default is a CDN), so this test also passes with no network (CI, a train, a locked-down sandbox).
+prepareZXingModule({
+  overrides: { wasmBinary: new Uint8Array(readFileSync(createRequire(import.meta.url).resolve('zxing-wasm/reader/zxing_reader.wasm'))).buffer },
+  fireImmediately: true,
+});
 import { parseScan } from './codes';
 import { hybridDecoder, type Decoder } from './scanner';
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.2 — Quick spend: type an entry, and litres for petrol
+- **Type an entry** (the keyboard button at the top of Quick spend): "tuk 350", "tea 100 canteen", "බස් 60",
+  "kiri te 120", "kottu 950". Fixed rules, no AI: your own tile names first, then words in English, Singlish
+  and Sinhala for each starter tile. Words left over become the note. It shows what it understood before you
+  press Enter; a big amount asks for a second Enter, like the second tap on a tile. An amount it can't place
+  goes on the pad for one tap on a tile.
+- **"+ L" after a Petrol entry** (also under Today → the entry): the litres go onto the entry and Gedara
+  works out the price per litre (shown at once, e.g. "LKR 360.00 per litre"). Online, once it was sent.
+- Housekeeping: the barcode test reads its decoder from the installed package (it no longer needs the
+  internet); the database types were checked against schema 115 table by table (no change needed).
+
 ## 0.13.1 — Quick spend lines up on the iPad
 - **Quick spend on the iPad**: today's list and the number pad sit together in one block at the bottom of the
   screen, tops and bottoms in line; the list is as tall as the pad and scrolls inside. On the 13-inch iPad Air
