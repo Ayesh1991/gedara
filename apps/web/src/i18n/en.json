@@ -3861,6 +3861,8 @@
     }
   },
   "quick": {
+    "typed": {"open": "Type an entry", "label": "Type an entry, e.g. tuk 350", "placeholder": "tuk 350 · tea 100 canteen · බස් 60", "hint": "A tile and an amount, in English or Sinhala. Enter saves.", "noTile": "No tile for those words: Enter puts the amount on the pad, then tap a tile.", "needAmount": "Add the amount, e.g. 350.", "pickTile": "Now tap a tile to save it.", "again": "press Enter again"},
+    "litres": {"add": "Add litres", "short": "+ L", "title": "Litres", "hint": "How many litres? Gedara works out the price per litre.", "per": "{{price}} per litre", "saved": "{{litres}} L saved · {{price}} per litre", "failed": "Couldn't save the litres. Check the connection and try again."},
     "title": "Quick spend",
     "cash": "Cash",
     "fromShort": "{{account}} · now",

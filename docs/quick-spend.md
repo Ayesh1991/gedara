@@ -144,6 +144,15 @@ a preview icon would be lost with it: open it once with signal first, so the wai
 
 ---
 
+## Typing an entry and litres (v0.13.2)
+
+- **Type instead of tapping:** tap the **keyboard** button at the top → type `tuk 350`, `tea 100 canteen`,
+  `බස් 60` or `kiri te 120` → the line under it shows what Gedara understood (→ ☕ Tea · LKR 100.00 ·
+  “canteen”) → **Enter**. Words that aren't the tile or the amount are kept as the note. Your own tile
+  names work too ("Canteen coffee 150"). A big amount asks for a second **Enter**.
+- **Litres:** right after a **Petrol** entry, tap **+ L** in the "Saved" bar (or later: **Today** → the
+  entry → **Add litres**) → type the litres → **Save**. It shows the price per litre. This needs signal.
+
 ## Good to know
 
 - **What waits on the phone** is only the amount, the tile and the time (never a password or key).
