@@ -107,25 +107,37 @@ test('Quick spend: one tap saves, Undo, its own icon, and the five seconds', asy
   test.setTimeout(120_000);
   const hh = await household();
   watchOps(page);
-  // The five seconds: the CPU slowed 4× (a mid-range phone), the app's files already cached.
+  // The five seconds: the CPU slowed 4× (a mid-range phone), the app's files already cached. Timed
+  // three times and judged on the middle one, so one busy moment on the test PC doesn't fail it
+  // (all three are printed); the first two entries are undone again.
+  const amt = amounts(testInfo.project.name);
   await page.goto('/quick');
   await expect(page.getByTestId('quick-tile-tuk')).toBeVisible();
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  const t0 = Date.now();
-  await page.reload();
-  await expect(page.getByTestId('quick-tile-tuk')).toBeVisible();
-  const ready = Date.now() - t0;
-  const t1 = Date.now();
-  const amt = amounts(testInfo.project.name);
-  await enter(page, String(amt.tuk), 'tuk');
-  await expect(page.getByTestId('quick-saved')).toContainText(String(amt.tuk));
-  const saved = Date.now() - t1;
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  testInfo.annotations.push({ type: 'quick-speed', description: `pad ready ${ready} ms, four taps to saved ${saved} ms` });
-  console.log(`[${testInfo.project.name}] Quick spend: pad ready ${ready} ms, four taps to saved ${saved} ms`);
-  expect(ready).toBeLessThan(2000);
-  expect(ready + saved).toBeLessThan(5000);
+  const runs: Array<{ ready: number; saved: number }> = [];
+  for (let round = 0; round < 3; round++) {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const t0 = Date.now();
+    await page.reload();
+    await expect(page.getByTestId('quick-tile-tuk')).toBeVisible();
+    const ready = Date.now() - t0;
+    const t1 = Date.now();
+    await enter(page, String(amt.tuk), 'tuk');
+    await expect(page.getByTestId('quick-saved')).toContainText(String(amt.tuk));
+    runs.push({ ready, saved: Date.now() - t1 });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    if (round < 2) {
+      await page.getByTestId('quick-undo').click();
+      await expect(page.getByTestId('quick-saved')).toHaveCount(0);
+      await expect.poll(async () => (await entries(hh)).filter((e) => e.amount === amt.tuk && e.transaction_id).length).toBe(0);
+    }
+  }
+  const mid = [...runs].sort((a, b) => a.ready + a.saved - (b.ready + b.saved))[1]!;
+  const times = runs.map((r) => `${r.ready}+${r.saved}`).join(', ');
+  testInfo.annotations.push({ type: 'quick-speed', description: `pad ready + four taps to saved (ms): ${times}; middle ${mid.ready}+${mid.saved}` });
+  console.log(`[${testInfo.project.name}] Quick spend, pad ready + four taps to saved (ms): ${times} · middle ${mid.ready} + ${mid.saved}`);
+  expect(mid.ready).toBeLessThan(2000);
+  expect(mid.ready + mid.saved).toBeLessThan(5000);
 
   // Its own icon: Quick spend's manifest and name on this page.
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/quick.webmanifest');
