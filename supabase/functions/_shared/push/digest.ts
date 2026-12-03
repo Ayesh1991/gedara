@@ -54,6 +54,8 @@ export function itemPhrase(i: DigestItem): string {
       return n === 1 ? '1 scanned file to import' : `${n} scanned files to import`;
     case 'backup_due':
       return 'Time for a backup';
+    case 'backup_failed':
+      return 'The automatic backup needs you';
     case 'scale_decision':
       return `${t} jar: say where the extra came from`;
     case 'scale_new_tag':

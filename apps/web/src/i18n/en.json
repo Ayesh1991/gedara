@@ -240,6 +240,7 @@
     "unitsHint": "Your own units: tin, sachet, dozen",
     "fieldsHint": "Extra fields per kind of thing (IMEI, power, author)",
     "storageHint": "How much your photos and documents take",
+    "backupHint": "Automatic encrypted backup into your Google Drive every night",
     "exportHint": "One zip with all your data and photos, to keep yourself",
     "notificationsHint": "A 07:00 summary of what needs attention, per device",
     "placesHint": "Rooms, boxes and QR labels",
@@ -2133,6 +2134,8 @@
       "scan_waiting_one": "1 scanned file to import",
       "backup_due": "Your last backup is over a month old",
       "backup_never": "Make your first backup of Gedara",
+      "backup_failed": "The automatic backup isn't working: {{error}}",
+      "backup_old": "There has been no automatic backup for a few days",
       "budget_over": "{{title}} is over budget",
       "budget_near": "{{title}} budget is almost used",
       "scale_decision": "{{title}} container is heavier than its stock",
@@ -4003,5 +4006,47 @@
       "keepBill": "Keep the bill, remove the quick entry",
       "both": "Both are real"
     }
+  },
+  "backup": {
+    "title": "Backup",
+    "intro": "Every night at 02:30 Gedara copies everything — your data, photos, receipts and manuals — into a \"Gedara backups\" folder in your Google Drive, locked so that only your passphrase opens it.",
+    "ownerOnly": "Only the household's owner sees and manages the backup.",
+    "automatic": "Automatic backup",
+    "automaticHint": "Nightly, encrypted, into your Google Drive",
+    "notSetUp": "Not set up yet",
+    "notSetUpHint": "The Google Drive connection and your backup key are made once on the PC: see docs/backup.md, step 1.",
+    "last": "Last backup: {{when}} · {{size}} · {{rows}} records in {{tables}} tables",
+    "never": "No automatic backup yet.",
+    "files": "{{count}} photos and documents in Drive",
+    "files_one": "1 photo or document in Drive",
+    "filesPending": "{{count}} still to copy (a few each night)",
+    "filesPending_one": "1 still to copy",
+    "next": "Next: {{when}}",
+    "lastFailed": "The last backup failed: {{error}}",
+    "now": "Back up now",
+    "running": "Backing up…",
+    "started": "Backup started. It takes about a minute; this page updates by itself.",
+    "failedSave": "Couldn't save. Check the connection.",
+    "start": {
+      "too_soon": "A backup was started a moment ago.",
+      "not_allowed": "Only the owner can start a backup.",
+      "failed": "Couldn't start the backup. Check the connection."
+    },
+    "history": "Recent backups",
+    "trigger": {
+      "cron": "Nightly",
+      "manual": "Now"
+    },
+    "status": {
+      "ok": "OK",
+      "failed": "Failed",
+      "running": "Running"
+    },
+    "rows": "{{n}} records",
+    "rows_one": "1 record",
+    "filesNew": "{{count}} new files",
+    "filesNew_one": "1 new file",
+    "restoreTitle": "Opening a backup",
+    "restoreHint": "A backup opens only with your passphrase and the key file in the same Drive folder. To check one, or to restore after a disaster, follow docs/backup.md (Restore) on the PC."
   }
 }

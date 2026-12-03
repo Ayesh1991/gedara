@@ -24,6 +24,8 @@ export default defineConfig({
       '@match': path.resolve(import.meta.dirname, '../../supabase/functions/_shared/match'),
       '@ai': path.resolve(import.meta.dirname, '../../supabase/functions/_shared/ai'),
       '@ask': path.resolve(import.meta.dirname, '../../supabase/functions/_shared/ask'),
+      // Automatic backup (Phase 13): encryption, bundle and Drive client shared with backup-run and scripts/backup-*.mjs.
+      '@backup': path.resolve(import.meta.dirname, '../../supabase/functions/_shared/backup'),
       zod: path.resolve(import.meta.dirname, 'node_modules/zod'),
     },
   },

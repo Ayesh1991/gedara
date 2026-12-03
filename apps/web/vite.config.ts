@@ -56,6 +56,8 @@ export default defineConfig({
       '@ai': path.resolve(import.meta.dirname, '../../supabase/functions/_shared/ai'),
       // Ask Gedara (Phase 10): the plan's tool list and Zod, shared with the ask-gedara Edge Function.
       '@ask': path.resolve(import.meta.dirname, '../../supabase/functions/_shared/ask'),
+      // Automatic backup (Phase 13): encryption, bundle and Drive client shared with backup-run and scripts/backup-*.mjs.
+      '@backup': path.resolve(import.meta.dirname, '../../supabase/functions/_shared/backup'),
       zod: path.resolve(import.meta.dirname, 'node_modules/zod'),
     },
   },

@@ -673,6 +673,141 @@ export type Database = {
           },
         ]
       }
+      backup_file: {
+        Row: {
+          backed_up_at: string
+          bytes: number | null
+          drive_file_id: string
+          drive_name: string
+          household_id: string
+          path: string
+        }
+        Insert: {
+          backed_up_at?: string
+          bytes?: number | null
+          drive_file_id: string
+          drive_name: string
+          household_id: string
+          path: string
+        }
+        Update: {
+          backed_up_at?: string
+          bytes?: number | null
+          drive_file_id?: string
+          drive_name?: string
+          household_id?: string
+          path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "backup_file_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      backup_run: {
+        Row: {
+          bytes: number | null
+          drive_name: string | null
+          error: string | null
+          files_new: number
+          files_pending: number
+          finished_at: string | null
+          household_id: string
+          id: string
+          kept: number | null
+          removed: number | null
+          requested_by: string | null
+          rows: number | null
+          schema_version: number | null
+          started_at: string
+          status: string
+          tables: number | null
+          trigger: string
+        }
+        Insert: {
+          bytes?: number | null
+          drive_name?: string | null
+          error?: string | null
+          files_new?: number
+          files_pending?: number
+          finished_at?: string | null
+          household_id: string
+          id?: string
+          kept?: number | null
+          removed?: number | null
+          requested_by?: string | null
+          rows?: number | null
+          schema_version?: number | null
+          started_at?: string
+          status?: string
+          tables?: number | null
+          trigger: string
+        }
+        Update: {
+          bytes?: number | null
+          drive_name?: string | null
+          error?: string | null
+          files_new?: number
+          files_pending?: number
+          finished_at?: string | null
+          household_id?: string
+          id?: string
+          kept?: number | null
+          removed?: number | null
+          requested_by?: string | null
+          rows?: number | null
+          schema_version?: number | null
+          started_at?: string
+          status?: string
+          tables?: number | null
+          trigger?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "backup_run_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      backup_setting: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          household_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          household_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          household_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "backup_setting_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: true
+            referencedRelation: "household"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bin_scan: {
         Row: {
           at: string
@@ -7248,6 +7383,11 @@ export type Database = {
       rpc_asset_sell: { Args: { p: Json }; Returns: Json }
       rpc_asset_split: { Args: { p_asset: string }; Returns: string[] }
       rpc_asset_unsell: { Args: { p_asset: string }; Returns: undefined }
+      rpc_backup_request: { Args: { p_household: string }; Returns: boolean }
+      rpc_backup_setting: {
+        Args: { p_enabled: boolean; p_household: string }
+        Returns: undefined
+      }
       rpc_bin_add_settle: { Args: { p_transaction: string }; Returns: Json }
       rpc_bin_scan_resolve: {
         Args: { p_choice: string; p_scan: string }

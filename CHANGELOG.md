@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.14.0 — Phase 13: automatic, encrypted backup to your Google Drive
+- **Every night at 02:30** Gedara copies the whole household — every record of every table (75 today,
+  new ones included by themselves), the people, and the photos, receipts and manuals — into a "Gedara
+  backups" folder in the owner's Google Drive. Schema 116, new function `backup-run`.
+- **Locked with your passphrase.** The server holds only a public key: it can lock backups but never
+  open them. The private key is locked with the owner's passphrase (PBKDF2, 600,000 rounds) and kept in
+  the Drive folder and on the PC. Each backup has a row count and checksum per table.
+- **Narrow Google access:** "drive.file" — Gedara sees only the files it made.
+- **Kept:** the newest of each of the last 7 days, 8 weeks and 12 months. Photos go once, a few hundred
+  a night until all are there.
+- **Settings › Backup** (owner): switch, last backup (size, records, tables), files in Drive, next run,
+  **Back up now**, the last 14 runs with the reason when one failed. Attention says "The automatic
+  backup isn't working" (failed, or nothing for 3 days); the monthly export reminder stays only while
+  automatic backup is off. Settings › Export is unchanged.
+- **Restore on the PC** (`scripts/backup-restore.mjs`): `open` (unlock and verify), `check` (every row
+  read back by the database as its table's row, nothing written), `restore` (a new empty project: the
+  people with the same ids, every record exact, the files). One-time setup: `scripts/backup-setup.mjs`.
+  Guide: docs/backup.md.
+- Quick spend's database test no longer has setup lines the staging test runner would count as checks.
+
 ## 0.13.2 — Quick spend: type an entry, and litres for petrol
 - **Type an entry** (the keyboard button at the top of Quick spend): "tuk 350", "tea 100 canteen", "බස් 60",
   "kiri te 120", "kottu 950". Fixed rules, no AI: your own tile names first, then words in English, Singlish

@@ -95,6 +95,9 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: 'home_alert_pref', order: ['user_id'], scope: 'household' },
   { name: 'home_alert_sent', order: ['id'], scope: 'household' },
   { name: 'export_run', order: ['id'], scope: 'household' },
+  { name: 'backup_setting', order: ['household_id'], scope: 'household' },
+  { name: 'backup_run', order: ['id'], scope: 'household' },
+  { name: 'backup_file', order: ['path'], scope: 'household' },
 ];
 
 export const EXCLUDED_TABLES = [
