@@ -66,6 +66,10 @@ In PowerShell, in the **`gedara-quick`** folder (the Phase 12 folder, not `gedar
    ```bash
    npx --yes supabase@2.121.0 functions deploy backup-run --project-ref ebtvpsrehwdxepayqwma
    ```
+   And the daily notification function (it now knows the backup warning):
+   ```bash
+   npx --yes supabase@2.121.0 functions deploy attention-push --project-ref ebtvpsrehwdxepayqwma
+   ```
 5. [ ] The setup (put your own path to the downloaded file):
    ```bash
    node scripts/backup-setup.mjs staging "C:\Users\DidulaPC\Downloads\client_secret_XXXX.json"
@@ -113,6 +117,10 @@ Only after Stage 3 worked. In PowerShell in `gedara-quick`:
 2. [ ] The function to production:
    ```bash
    npx --yes supabase@2.121.0 functions deploy backup-run --project-ref ltzlsxupcsamwtgqfejg
+   ```
+   And the daily notification function:
+   ```bash
+   npx --yes supabase@2.121.0 functions deploy attention-push --project-ref ltzlsxupcsamwtgqfejg
    ```
 3. [ ] The setup for production (the same client file; choose a passphrase — it may be the same as
    staging's):
