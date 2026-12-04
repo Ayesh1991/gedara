@@ -20,8 +20,7 @@ import {
   Tag,
   TrendingDown,
   Wrench,
-  type LucideIcon,
-} from 'lucide-react';
+  type LucideIcon, DatabaseBackup } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -48,6 +47,7 @@ const ICON: Record<AttentionKind, LucideIcon> = {
   autobook_review: History,
   scan_waiting: CloudDownload,
   backup_due: HardDriveDownload,
+  backup_failed: DatabaseBackup,
   budget_over: PiggyBank,
   budget_near: PiggyBank,
   scale_decision: Scale,
@@ -98,6 +98,8 @@ export function useAttentionText() {
         return t('attention.kinds.scan_waiting', { count: Number(i.qty ?? 0) });
       case 'backup_due':
         return t(i.extra.last_at ? 'attention.kinds.backup_due' : 'attention.kinds.backup_never');
+      case 'backup_failed':
+        return t(i.extra.error ? 'attention.kinds.backup_failed' : 'attention.kinds.backup_old');
       case 'scale_new_tag':
         return t('attention.kinds.scale_new_tag', { count: Number(i.qty ?? 0) });
       case 'bin_unknown':

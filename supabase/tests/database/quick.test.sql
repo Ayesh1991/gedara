@@ -24,8 +24,11 @@ insert into household_member (household_id, user_id, role, display_name) values
   ('00000000-0000-0000-0000-0000000c11aa', '00000000-0000-0000-0000-0000000c1102', 'member', 'Sandeepani Test'),
   ('00000000-0000-0000-0000-0000000c11aa', '00000000-0000-0000-0000-0000000c1103', 'viewer', 'Viewer'),
   ('00000000-0000-0000-0000-0000000c12bb', '00000000-0000-0000-0000-0000000c1201', 'owner', 'Other');
-select private.seed_categories('00000000-0000-0000-0000-0000000c11aa');
-select private.seed_categories('00000000-0000-0000-0000-0000000c12bb');
+-- (setup, not assertions: scripts/sql-test.mjs reads every column-0 select as one)
+do $$ begin
+  perform private.seed_categories('00000000-0000-0000-0000-0000000c11aa');
+  perform private.seed_categories('00000000-0000-0000-0000-0000000c12bb');
+end $$;
 insert into account (id, household_id, name, kind, opening_balance, opening_on) values
   ('00000000-0000-0000-0000-0000000c11a1', '00000000-0000-0000-0000-0000000c11aa', 'Cash', 'cash', 5000, '2026-01-01'),
   ('00000000-0000-0000-0000-0000000c12b1', '00000000-0000-0000-0000-0000000c12bb', 'Cash', 'cash', 0, '2026-01-01');

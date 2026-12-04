@@ -1,7 +1,7 @@
 import { outbox } from '@/lib/offline';
 import { markSignOutAsked } from '@/lib/quick/signout';
 import { Link, createFileRoute, type LinkProps } from '@tanstack/react-router';
-import { BellRing, ChevronRight, HardDrive, HardDriveDownload, ListPlus, MapPin, MessageCircleQuestion, Palette, Ruler, Shapes, Smartphone, Sparkles, Stethoscope, type LucideIcon, Wallet } from 'lucide-react';
+import { BellRing, ChevronRight, DatabaseBackup, HardDrive, HardDriveDownload, ListPlus, MapPin, MessageCircleQuestion, Palette, Ruler, Shapes, Smartphone, Sparkles, Stethoscope, type LucideIcon, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -76,6 +76,7 @@ function SettingsPage() {
         hint={t('settings.devicesHint')}
       />
       <SettingsLink to="/settings/storage" icon={HardDrive} title={t('storage.title')} hint={t('settings.storageHint')} />
+      <SettingsLink to="/settings/backup" icon={DatabaseBackup} title={t('backup.title')} hint={t('settings.backupHint')} />
       <SettingsLink to="/settings/export" icon={HardDriveDownload} title={t('export.title')} hint={t('settings.exportHint')} />
       <SettingsLink
         to="/settings/appearance"

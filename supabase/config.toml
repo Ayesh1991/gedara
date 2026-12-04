@@ -469,3 +469,9 @@ verify_jwt = false
 [functions.ask-gedara]
 enabled = true
 verify_jwt = true
+
+# Automatic backup (Phase 13): pg_cron every night (cron token checked in the database) or the owner's
+# "Back up now" (their own session, checked by rpc_backup_request) — the handler authenticates both.
+[functions.backup-run]
+enabled = true
+verify_jwt = false

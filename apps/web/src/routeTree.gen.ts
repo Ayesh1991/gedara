@@ -45,6 +45,7 @@ import { Route as AppSCodeRouteImport } from './routes/_app/s.$code'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAppearanceRouteImport } from './routes/_app/settings/appearance'
 import { Route as AppSettingsAskRouteImport } from './routes/_app/settings/ask'
+import { Route as AppSettingsBackupRouteImport } from './routes/_app/settings/backup'
 import { Route as AppSettingsCategoriesRouteImport } from './routes/_app/settings/categories'
 import { Route as AppSettingsDevicesRouteImport } from './routes/_app/settings/devices'
 import { Route as AppSettingsDiagnosticsRouteImport } from './routes/_app/settings/diagnostics'
@@ -246,6 +247,11 @@ const AppSettingsAskRoute = AppSettingsAskRouteImport.update({
   path: '/settings/ask',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsBackupRoute = AppSettingsBackupRouteImport.update({
+  id: '/settings/backup',
+  path: '/settings/backup',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsCategoriesRoute = AppSettingsCategoriesRouteImport.update({
   id: '/settings/categories',
   path: '/settings/categories',
@@ -388,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/s/$code': typeof AppSCodeRoute
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/ask': typeof AppSettingsAskRoute
+  '/settings/backup': typeof AppSettingsBackupRoute
   '/settings/categories': typeof AppSettingsCategoriesRoute
   '/settings/devices': typeof AppSettingsDevicesRoute
   '/settings/diagnostics': typeof AppSettingsDiagnosticsRoute
@@ -446,6 +453,7 @@ export interface FileRoutesByTo {
   '/s/$code': typeof AppSCodeRoute
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/ask': typeof AppSettingsAskRoute
+  '/settings/backup': typeof AppSettingsBackupRoute
   '/settings/categories': typeof AppSettingsCategoriesRoute
   '/settings/devices': typeof AppSettingsDevicesRoute
   '/settings/diagnostics': typeof AppSettingsDiagnosticsRoute
@@ -506,6 +514,7 @@ export interface FileRoutesById {
   '/_app/s/$code': typeof AppSCodeRoute
   '/_app/settings/appearance': typeof AppSettingsAppearanceRoute
   '/_app/settings/ask': typeof AppSettingsAskRoute
+  '/_app/settings/backup': typeof AppSettingsBackupRoute
   '/_app/settings/categories': typeof AppSettingsCategoriesRoute
   '/_app/settings/devices': typeof AppSettingsDevicesRoute
   '/_app/settings/diagnostics': typeof AppSettingsDiagnosticsRoute
@@ -566,6 +575,7 @@ export interface FileRouteTypes {
     | '/s/$code'
     | '/settings/appearance'
     | '/settings/ask'
+    | '/settings/backup'
     | '/settings/categories'
     | '/settings/devices'
     | '/settings/diagnostics'
@@ -624,6 +634,7 @@ export interface FileRouteTypes {
     | '/s/$code'
     | '/settings/appearance'
     | '/settings/ask'
+    | '/settings/backup'
     | '/settings/categories'
     | '/settings/devices'
     | '/settings/diagnostics'
@@ -683,6 +694,7 @@ export interface FileRouteTypes {
     | '/_app/s/$code'
     | '/_app/settings/appearance'
     | '/_app/settings/ask'
+    | '/_app/settings/backup'
     | '/_app/settings/categories'
     | '/_app/settings/devices'
     | '/_app/settings/diagnostics'
@@ -974,6 +986,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAskRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/backup': {
+      id: '/_app/settings/backup'
+      path: '/settings/backup'
+      fullPath: '/settings/backup'
+      preLoaderRoute: typeof AppSettingsBackupRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/categories': {
       id: '/_app/settings/categories'
       path: '/settings/categories'
@@ -1150,6 +1169,7 @@ interface AppRouteChildren {
   AppSCodeRoute: typeof AppSCodeRoute
   AppSettingsAppearanceRoute: typeof AppSettingsAppearanceRoute
   AppSettingsAskRoute: typeof AppSettingsAskRoute
+  AppSettingsBackupRoute: typeof AppSettingsBackupRoute
   AppSettingsCategoriesRoute: typeof AppSettingsCategoriesRoute
   AppSettingsDevicesRoute: typeof AppSettingsDevicesRoute
   AppSettingsDiagnosticsRoute: typeof AppSettingsDiagnosticsRoute
@@ -1206,6 +1226,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSCodeRoute: AppSCodeRoute,
   AppSettingsAppearanceRoute: AppSettingsAppearanceRoute,
   AppSettingsAskRoute: AppSettingsAskRoute,
+  AppSettingsBackupRoute: AppSettingsBackupRoute,
   AppSettingsCategoriesRoute: AppSettingsCategoriesRoute,
   AppSettingsDevicesRoute: AppSettingsDevicesRoute,
   AppSettingsDiagnosticsRoute: AppSettingsDiagnosticsRoute,

@@ -18,6 +18,7 @@ export const ATTENTION_KINDS = [
   'autobook_review',
   'scan_waiting',
   'backup_due',
+  'backup_failed',
   'budget_over',
   'budget_near',
   'scale_decision',
@@ -90,6 +91,8 @@ export function attentionTarget(i: AttentionItem): Target {
       return { to: '/money/import', search: { tab: 'drive' } };
     case 'backup_due':
       return { to: '/settings/export' };
+    case 'backup_failed':
+      return { to: '/settings/backup' };
     case 'scale_decision':
     case 'scale_new_tag':
       return { to: '/pantry/scale' };

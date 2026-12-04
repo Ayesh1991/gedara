@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Gedara · Privacy</title>
+<style>
+  :root { --ink: #05070f; --text: #ecf1ff; --muted: #8c95b5; --gold: #f5b83d; --line: rgba(255,255,255,.12); }
+  body { margin: 0; background: var(--ink); color: var(--text); font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 32px 0 8px; }
+  p, li { color: var(--text); }
+  .muted { color: var(--muted); font-size: 14px; }
+  a { color: var(--gold); }
+  ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Gedara — privacy</h1>
+  <p class="muted">Last updated 4 December 2026</p>
+
+  <p>Gedara is a private app for one household: its ledger, pantry, things and places. It is not open
+    to the public. Only people the household has invited can sign in, and each household's data is
+    kept apart from every other household's.</p>
+
+  <h2>Google Drive ("Gedara backup")</h2>
+  <p>The household's owner can connect Gedara to their own Google Drive for an automatic backup. That
+    connection uses Google's narrowest Drive permission ("drive.file"):</p>
+  <ul>
+    <li>Gedara can see and change <strong>only the files and folders it creates itself</strong> — a
+      "Gedara backups" folder and what is inside it. It cannot see any other file in the Drive.</li>
+    <li>Every backup is encrypted before it leaves Gedara's server. It can be opened only with a
+      passphrase the owner keeps; the server itself cannot open it.</li>
+    <li>Backups are kept for up to a year and then deleted automatically. The owner can delete them
+      in Drive at any time, and can remove Gedara's access in their Google Account
+      (<a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>).</li>
+  </ul>
+
+  <h2>What is not done</h2>
+  <ul>
+    <li>No data is sold, shared with others, or used for advertising.</li>
+    <li>No data from Google is used for anything but the household's own backup.</li>
+  </ul>
+
+  <p class="muted">Gedara's use of information received from Google APIs adheres to the Google API
+    Services User Data Policy, including the Limited Use requirements. Questions: contact the
+    household's owner.</p>
+</main>
+</body>
+</html>
