@@ -37,12 +37,19 @@ files it creates itself** ("drive.file"), nothing else in your Drive.
    - App name: `Gedara backup` · User support email: your email → **Next**
    - Audience: **External** → **Next**
    - Contact email: your email → **Next** → tick the agreement → **Create**.
-5. [ ] Left menu **Audience** → **Publish app** → **Confirm**. It must say **In production**.
-   (In "Testing" Google ends the sign-in after 7 days and the backup would stop.)
-6. [ ] Left menu **Clients** → **Create client** → Application type **Desktop app** → Name
+5. [ ] Left menu **Branding** (Google needs these before it lets you publish):
+   - App name: `Gedara backup` · User support email: your email
+   - **App domain** → Application home page: `https://gedara.vercel.app` · Application privacy policy
+     link: `https://gedara.vercel.app/privacy.html` (Terms of service: leave empty)
+   - **Authorised domains** → **Add domain** → `gedara.vercel.app`
+   - Developer contact information: your email → **Save**.
+6. [ ] Left menu **Audience** → **Publish app** → **Confirm**. It must say **In production**.
+   (In "Testing" Google ends the sign-in after 7 days and the backup would stop.) Google does not
+   need to review the app: the Drive permission it asks for is one Google calls non-sensitive.
+7. [ ] Left menu **Clients** → **Create client** → Application type **Desktop app** → Name
    `Gedara backup PC` → **Create** → **Download JSON**. A file `client_secret_….json` lands in
    Downloads. Keep it private (it is not a password, but don't share it).
-7. [ ] **Send me**: "Stage 1 done".
+8. [ ] **Send me**: "Stage 1 done".
 
 ---
 
