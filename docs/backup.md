@@ -61,7 +61,7 @@ In PowerShell, in the **`gedara-quick`** folder (the Phase 12 folder, not `gedar
    ```bash
    git pull
    ```
-2. [ ] The database (migration 116; type `Y` if asked):
+2. [ ] The database (migrations 116–117; type `Y` if asked):
    ```bash
    npx --yes supabase@2.121.0 db push --linked
    ```
@@ -94,7 +94,7 @@ In PowerShell, in the **`gedara-quick`** folder (the Phase 12 folder, not `gedar
 
 ## Stage 3 · Staging: switch on, back up, check
 
-1. [ ] Preview site → **Settings** → **Backup**. The footer says **v0.14.0 · db 116**.
+1. [ ] Preview site → **Settings** → **Backup**. The footer says **v0.14.0 · db 117**.
 2. [ ] **Automatic backup** → switch **on** → **Back up now**. After about a minute the page shows
    **Last backup: … · … MB · … records in 75 tables**.
 3. [ ] In Google Drive → **Gedara backups (staging)**: a file `gedara-xxxxxxxx-YYYYMMDD-HHMM.gbk`, the
@@ -137,7 +137,7 @@ Only after Stage 3 worked. In PowerShell in `gedara-quick`:
 4. [ ] Merge on GitHub: **Pull requests** → **New pull request** → **base: main** ← **compare:
    claude/quick-spend-home-icon-f45jm7** → title `Phase 13 automatic backup (v0.14.0)` → **Create** →
    **Merge** → **Confirm**.
-5. [ ] After 2–3 minutes **https://gedara.vercel.app** shows **v0.14.0 · db 116**. **Settings → Backup**
+5. [ ] After 2–3 minutes **https://gedara.vercel.app** shows **v0.14.0 · db 117**. **Settings → Backup**
    → switch on → **Back up now** → **Last backup: …** after a minute.
 6. [ ] Do the restore check of Stage 3.4 once with a production backup (it checks against the linked
    project, staging — that is fine: both have the same tables).

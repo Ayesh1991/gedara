@@ -216,7 +216,8 @@ declare
   have_identities boolean := to_regclass('auth.identities') is not null;
   cols text[];
 begin
-  perform set_config('session_replication_role', 'replica', true);
+  -- a plain SET: Supabase lets the postgres role change this setting only that way
+  set local session_replication_role = replica;
   select array_agg(column_name::text) into cols from information_schema.columns where table_schema = 'auth' and table_name = 'users';
   for u in select value from jsonb_array_elements(${literal(JSON.stringify(bundle.users))}::jsonb) loop
     if exists (select 1 from auth.users where id = (u ->> 'id')::uuid) then continue; end if;

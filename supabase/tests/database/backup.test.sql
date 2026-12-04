@@ -101,13 +101,12 @@ insert into t_copy select data::jsonb, (select md5(string_agg(to_jsonb(a)::text,
 select is(private.backup_restore_table('account', (select data from t_copy), true), 2::bigint, 'check: both rows read as account rows');
 select throws_ok($$select private.backup_restore_table('account', '[{"id":"x"}]', true)$$, '22P02', null, 'a row that isn''t an account row is refused');
 select throws_ok($$select private.backup_restore_table('scanner_token', '[]', true)$$, '23514', null, 'only backed-up tables');
-do $$ begin
-  perform set_config('session_replication_role', 'replica', true);
-  delete from public.account where household_id = '00000000-0000-0000-0000-0000000d11aa';
-  perform set_config('session_replication_role', 'origin', true);
-end $$;
+-- (a plain SET, the only form Supabase allows for this setting)
+set local session_replication_role = replica;
+delete from account where household_id = '00000000-0000-0000-0000-0000000d11aa';
+set local session_replication_role = origin;
 select is(private.backup_restore_table('account', (select data from t_copy), false), 2::bigint, 'restore: two rows back');
-do $$ begin perform set_config('session_replication_role', 'origin', true); end $$;
+set local session_replication_role = origin;
 select is((select md5(string_agg(to_jsonb(a)::text, '|' order by a.id)) from account a where a.household_id = '00000000-0000-0000-0000-0000000d11aa'),
   (select sum from t_copy), 'identical to before (1234.50 stays 1234.50)');
 select is((select name_norm from merchant where household_id = '00000000-0000-0000-0000-0000000d11aa'), 'cargills food city',

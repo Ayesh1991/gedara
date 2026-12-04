@@ -3,7 +3,7 @@
 ## 0.14.0 — Phase 13: automatic, encrypted backup to your Google Drive
 - **Every night at 02:30** Gedara copies the whole household — every record of every table (75 today,
   new ones included by themselves), the people, and the photos, receipts and manuals — into a "Gedara
-  backups" folder in the owner's Google Drive. Schema 116, new function `backup-run`.
+  backups" folder in the owner's Google Drive. Schema 117, new function `backup-run`.
 - **Locked with your passphrase.** The server holds only a public key: it can lock backups but never
   open them. The private key is locked with the owner's passphrase (PBKDF2, 600,000 rounds) and kept in
   the Drive folder and on the PC. Each backup has a row count and checksum per table.
