@@ -23,6 +23,8 @@ export interface BarRow {
   /** Second, thinner bar (e.g. the budget behind the spending). */
   ghost?: number;
   tone?: 'default' | 'red' | 'caution';
+  /** Shown after `sub` (e.g. the change against the period before, in its own colour). */
+  extra?: ReactNode;
 }
 
 export function BarList({
@@ -53,6 +55,7 @@ export function BarList({
                 <span className="min-w-0 flex-1 truncate text-[14.5px]">
                   {r.label}
                   {r.sub && <span className="ml-2 text-[12.5px] text-muted">{r.sub}</span>}
+                  {r.extra && <span className="ml-2 text-[12.5px]">{r.extra}</span>}
                 </span>
                 <span className="tabular shrink-0 text-[14px] font-medium">{r.valueText ?? format(r.value)}</span>
               </span>

@@ -1893,6 +1893,8 @@
     "loadError": "Couldn't load the storage use."
   },
   "insights": {
+    "item": {"total": "Total spent", "purchases": "Purchases", "quantity": "Quantity", "priceTrend": "Price per purchase", "average": "average {{price}}", "perUnit": "{{price}}/{{unit}}", "fewPrices": "A price trend needs two purchases with a quantity on the bill.", "mixedUnits": "The bills give this in different units, so their prices can't be compared.", "byShop": "Price at each shop", "timesBought": "{{count}} purchases", "timesBought_one": "1 purchase", "cheaper": "{{pct}} % cheaper", "morePrices": "More in Prices", "truncated": "Worked out from the latest {{count}} bill lines."},
+    "change": {"up": "↑ {{pct}} % vs {{when}}", "down": "↓ {{pct}} % vs {{when}}", "upNoPct": "↑ vs {{when}}", "downNoPct": "↓ vs {{when}}", "same": "= vs {{when}}", "new": "new vs {{when}}", "gone": "none since {{when}}", "monthsBefore": "the {{count}} months before", "monthsBefore_one": "the month before"},
     "intro": "Where the money goes, what things cost, how fast the pantry empties. Every number opens what it is made of.",
     "everyNumber": "Tap any number to see the records behind it.",
     "showAll": "Show all {{count}}",

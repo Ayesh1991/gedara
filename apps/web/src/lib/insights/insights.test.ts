@@ -236,3 +236,55 @@ describe('keyboard shortcuts', () => {
     expect(newTargetFor('/')).toBeNull();
   });
 });
+
+describe('v0.14.1 · against the period before, shares, the product card', async () => {
+  const { previousPeriod, change, shareText } = await import('./drill');
+  const { itemSummary } = await import('./item');
+
+  it('the period before is as long and right before', () => {
+    expect(previousPeriod({ from: '2026-12', to: '2026-12' })).toEqual({ from: '2026-11', to: '2026-11' });
+    expect(previousPeriod({ from: '2026-01', to: '2026-01' })).toEqual({ from: '2025-12', to: '2025-12' });
+    expect(previousPeriod({ from: '2026-01', to: '2026-12' })).toEqual({ from: '2025-01', to: '2025-12' });
+    expect(previousPeriod({ from: '2026-11', to: '2027-02' })).toEqual({ from: '2026-07', to: '2026-10' });
+  });
+
+  it('change: up, down, same, new, gone — and no percentage from a tiny base', () => {
+    expect(change(1180, 1000)).toEqual({ dir: 'up', pct: 18 });
+    expect(change(800, 1000)).toEqual({ dir: 'down', pct: 20 });
+    expect(change(1001, 1000)).toEqual({ dir: 'same', pct: 0 });
+    expect(change(500, undefined)).toEqual({ dir: 'new', pct: null });
+    expect(change(0, 500)).toEqual({ dir: 'gone', pct: null });
+    expect(change(18678, 43)).toEqual({ dir: 'up', pct: null }); // the old ledger's "▲ 4234 %"
+  });
+
+  it('shares round, slivers say <1 %', () => {
+    expect(shareText(12863.63, 18678.17)).toBe('69 %');
+    expect(shareText(160, 18678.17)).toBe('<1 %');
+    expect(shareText(10, 0)).toBeNull();
+  });
+
+  const line = (id: string, on: string, amount: number, qty: number | null, unit: string | null, shop: string | null) =>
+    ({ line_id: id, transaction_id: `t${id}`, occurred_on: on, amount, qty, unit_text: unit, merchant_name: shop });
+
+  it('Highland Plain Yoghurt: 8 pcs, Rs 80 each purchase, one shop', () => {
+    const s = itemSummary([line('3', '2026-07-07', 0, 0, 'PCS', null), line('2', '2026-07-06', 320, 4, 'PCS', 'Cargills Food City'), line('1', '2026-06-27', 320, 4, 'pcs', 'Cargills Food City')]);
+    expect([s.quantity, s.unit, s.average]).toEqual([8, 'pcs', 80]);
+    expect(s.points.map((p) => [p.line.occurred_on, p.price])).toEqual([['2026-06-27', 80], ['2026-07-06', 80]]);
+    expect(s.shops).toEqual([{ name: 'Cargills Food City', price: 80, purchases: 2, cheaperPct: null }]);
+  });
+
+  it('shops ranked cheapest first, with how much cheaper', () => {
+    const s = itemSummary([line('1', '2026-06-01', 460, 2, 'kg', 'Keells'), line('2', '2026-06-08', 500, 2, 'kg', 'Cargills'), line('3', '2026-06-15', 240, 1, 'kg', 'Keells')]);
+    expect(s.shops.map((x) => [x.name, x.price, x.cheaperPct])).toEqual([['Keells', 233.33, 7], ['Cargills', 250, null]]);
+    expect(s.average).toBe(240);
+  });
+
+  it('mixed units or a missing quantity: no made-up totals or prices', () => {
+    const mixed = itemSummary([line('1', '2026-06-01', 450, 1, 'kg', 'A'), line('2', '2026-06-02', 120, 250, 'g', 'A')]);
+    expect([mixed.quantity, mixed.unit, mixed.points.length, mixed.shops.length]).toEqual([null, null, 0, 0]);
+    const partial = itemSummary([line('1', '2026-06-01', 320, 4, 'pcs', 'A'), line('2', '2026-06-02', 90, null, null, 'A')]);
+    expect(partial.quantity).toBeNull(); // one purchase has no quantity: the total would be wrong
+    expect(partial.points).toHaveLength(1); // its price per purchase is still shown
+    expect(itemSummary([]).quantity).toBeNull();
+  });
+});

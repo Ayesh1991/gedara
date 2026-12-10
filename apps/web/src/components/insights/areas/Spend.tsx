@@ -5,11 +5,13 @@ import { BarList, Columns, Heatmap } from '@/components/insights/charts';
 import { Num } from '@/components/insights/Num';
 import { Crumbs } from '@/components/insights/PeriodBar';
 import { Money } from '@/components/money/bits';
-import { SPEND_BY, drillInto, isSingleMonth, monthsOf, spendFilter, spendGroupBy, spendLevel } from '@/lib/insights/drill';
+import { SPEND_BY, change, drillInto, isSingleMonth, monthsOf, previousPeriod, shareText, spendFilter, spendGroupBy, spendLevel, type Period } from '@/lib/insights/drill';
 import { spendGroupsQuery, spendLinesQuery } from '@/lib/insights/queries';
 import { accountsQuery, categoriesQuery, merchantsQuery } from '@/lib/money/queries';
 import { productsQuery } from '@/lib/pantry/queries';
 import { formatDay, formatMonth } from '@/lib/time';
+import { formatLKR } from '@/lib/money/format';
+import { SpendItem } from './SpendItem';
 import { cn } from '@/lib/utils';
 import type { AreaProps } from '.';
 import { Empty, LoadError, Loading, Section, areaTo, lkr } from './common';
@@ -37,6 +39,14 @@ export function SpendArea({ search, period, membership }: AreaProps) {
   const groups = useQuery({ ...spendGroupsQuery(householdId, filter, by), enabled: level !== 'records' });
   const months = useQuery({ ...spendGroupsQuery(householdId, filter, 'month'), enabled: !isSingleMonth(period) });
   const lines = useQuery({ ...spendLinesQuery(householdId, filter), enabled: level === 'records' });
+  // v0.14.1: the same groups in the period before (for "↑ 18 % vs Nov"), and the product's own totals.
+  const before = previousPeriod(period);
+  const prevGroups = useQuery({
+    ...spendGroupsQuery(householdId, spendFilter(search, before), by),
+    enabled: level !== 'records' && by !== 'weekday_hour',
+  });
+  const isItem = level === 'records' && Boolean(search.product || search.name);
+  const itemGroup = useQuery({ ...spendGroupsQuery(householdId, filter, 'item'), enabled: isItem });
   const days = weekdayNames(locale);
 
   const catName = (id: string | undefined) => (id === 'none' ? t('insights.uncategorised') : cats.find((c) => c.id === id)?.name);
@@ -44,7 +54,8 @@ export function SpendArea({ search, period, membership }: AreaProps) {
     cat: catName(search.cat),
     sub: catName(search.sub),
     product: products.data?.find((p) => p.id === search.product)?.name,
-    name: search.name,
+    // the name as printed on the bills, not the lower-cased key in the address
+    name: itemGroup.data?.[0]?.label ?? search.name,
     merchant: search.merchant === 'none' ? t('insights.noShop') : merchants.data?.find((m) => m.id === search.merchant)?.name,
     account: accounts.data?.find((a) => a.id === search.account)?.name,
     kind: search.kind ? t(`money.kinds.${search.kind}`) : undefined,
@@ -59,6 +70,8 @@ export function SpendArea({ search, period, membership }: AreaProps) {
     return label ?? '—';
   };
   const total = (groups.data ?? []).reduce((s, g) => s + g.amount, 0);
+  const prevByKey = new Map((prevGroups.data ?? []).map((g) => [g.key, g.amount]));
+  const prevTotal = prevGroups.data ? prevGroups.data.reduce((s, g) => s + g.amount, 0) : undefined;
   const lineTotal = (lines.data ?? []).reduce((s, l) => s + l.amount, 0);
 
   return (
@@ -82,6 +95,10 @@ export function SpendArea({ search, period, membership }: AreaProps) {
             </Link>
           ))}
         </div>
+      )}
+
+      {isItem && lines.data && (
+        <SpendItem group={itemGroup.data?.[0]} lines={lines.data} truncated={lines.data.length >= 200} search={search} locale={locale} />
       )}
 
       {!isSingleMonth(period) && (months.data?.length ?? 0) > 0 && (
@@ -132,7 +149,12 @@ export function SpendArea({ search, period, membership }: AreaProps) {
         ) : (
           <Section
             title={t(`insights.spend.level.${level}`)}
-            action={<Num value={total} whole to={{ to: '/money', search: { month: period.to, cat: search.cat && search.cat !== 'none' ? search.cat : undefined } }} className="text-[15px] font-semibold" />}
+            action={
+              <span className="flex flex-col items-end gap-0.5">
+                <Num value={total} whole to={{ to: '/money', search: { month: period.to, cat: search.cat && search.cat !== 'none' ? search.cat : undefined } }} className="text-[15px] font-semibold" />
+                {prevGroups.data && <ChangeNote now={total} before={prevTotal} period={before} locale={locale} />}
+              </span>
+            }
           >
             <BarList
               label={t(`insights.spend.level.${level}`)}
@@ -140,7 +162,8 @@ export function SpendArea({ search, period, membership }: AreaProps) {
               rows={groups.data.map((g) => ({
                 key: g.key,
                 label: groupLabel(g.key, g.label),
-                sub: t('insights.spend.linesCount', { count: g.lines }),
+                sub: [t('insights.spend.linesCount', { count: g.lines }), shareText(g.amount, total)].filter(Boolean).join(' · '),
+                extra: prevGroups.data ? <ChangeNote now={g.amount} before={prevByKey.get(g.key)} period={before} locale={locale} /> : undefined,
                 value: g.amount,
                 to: areaTo('spend', { ...search, ...drillInto(level, search.by, g.key) }),
               }))}
@@ -152,6 +175,7 @@ export function SpendArea({ search, period, membership }: AreaProps) {
       ) : !lines.data ? (
         <Loading />
       ) : (
+        <>
         <Section
           title={t('insights.spend.records', { count: lines.data.length })}
           action={<span className="tabular text-[15px] font-semibold">{lkr(lineTotal)}</span>}
@@ -171,7 +195,12 @@ export function SpendArea({ search, period, membership }: AreaProps) {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[14.5px]">{l.raw_name}</div>
                       <div className="truncate text-[12.5px] text-muted">
-                        {[formatDay(l.occurred_on, locale), l.merchant_name, l.qty != null ? `${l.qty} ${l.unit_text ?? ''}`.trim() : null]
+                        {[
+                          formatDay(l.occurred_on, locale),
+                          l.merchant_name,
+                          l.qty != null ? `${l.qty} ${l.unit_text ?? ''}`.trim() : null,
+                          l.qty && l.qty > 0 && l.amount > 0 ? `@ ${formatLKR(l.amount / l.qty)}` : null,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
@@ -183,7 +212,23 @@ export function SpendArea({ search, period, membership }: AreaProps) {
             </ul>
           )}
         </Section>
+        </>
       )}
     </div>
   );
+}
+
+/** "↑ 18 % vs Nov" (amber), "↓ 20 % vs the 12 months before" (teal), "new", "none since". */
+function ChangeNote({ now, before, period, locale }: { now: number; before: number | undefined; period: Period; locale: string }) {
+  const { t } = useTranslation();
+  const c = change(now, before);
+  const when = period.from === period.to ? formatMonth(period.from, locale, true) : t('insights.change.monthsBefore', { count: monthsOf(period).length });
+  const tone = c.dir === 'up' ? 'text-caution' : c.dir === 'down' ? 'text-teal' : 'text-muted';
+  const text =
+    c.dir === 'new' ? t('insights.change.new', { when })
+    : c.dir === 'gone' ? t('insights.change.gone', { when })
+    : c.dir === 'same' ? t('insights.change.same', { when })
+    : c.pct === null ? t(`insights.change.${c.dir}NoPct`, { when })
+    : t(`insights.change.${c.dir}`, { pct: c.pct, when });
+  return <span className={`tabular text-[12.5px] ${tone}`} data-testid="spend-change">{text}</span>;
 }
