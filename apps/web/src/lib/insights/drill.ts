@@ -165,3 +165,34 @@ export function parseWeekdayHour(key: string): [number, number | null] {
   const [d, h] = key.split(':');
   return [Number(d), h === undefined || h === 'none' ? null : Number(h)];
 }
+
+// ── v0.14.1: against the period before, and shares ──────────────────────────────
+
+/** The same number of months right before (a month → the month before; 12 months → the 12 before). */
+export function previousPeriod(p: Period): Period {
+  const n = monthsOf(p).length;
+  return { from: addMonths(p.from, -n), to: addMonths(p.from, -1) };
+}
+
+export type ChangeDir = 'up' | 'down' | 'same' | 'new' | 'gone';
+
+/**
+ * How an amount moved from the period before. No percentage when the earlier amount was tiny
+ * (under Rs 100): "↑ 4234 %" from Rs 4 says nothing.
+ */
+export function change(now: number, before: number | undefined): { dir: ChangeDir; pct: number | null } {
+  const b = before ?? 0;
+  if (b <= 0 && now <= 0) return { dir: 'same', pct: null };
+  if (b <= 0) return { dir: 'new', pct: null };
+  if (now <= 0) return { dir: 'gone', pct: null };
+  const pct = Math.round((Math.abs(now - b) / b) * 100);
+  if (pct === 0) return { dir: 'same', pct: 0 };
+  return { dir: now > b ? 'up' : 'down', pct: b < 100 ? null : pct };
+}
+
+/** "34 %", "<1 %" for a sliver; null when there is no total. */
+export function shareText(value: number, total: number): string | null {
+  if (!(total > 0) || !(value > 0)) return null;
+  const s = (value / total) * 100;
+  return s < 1 ? '<1 %' : `${Math.round(s)} %`;
+}

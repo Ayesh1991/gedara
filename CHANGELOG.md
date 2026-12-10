@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.1 — Spending insights like the old ledger
+- **Change against the period before** on Insights › Spending, at every level (categories,
+  sub-categories, products, shops, accounts): "↑ 18 % vs Nov" or "vs the 12 months before". Up is
+  amber, down is teal; "new" when there was nothing before; no % when the earlier amount was under
+  Rs 100 (no more "▲ 4234 %"). The section total shows it too.
+- **% share** of each row in the section total ("4 lines · 37 %").
+- **Product card** when you open one product or printed name: Total spent · Purchases · Quantity,
+  price per purchase (one point per bill, average shown, linked or not), and the average price at each
+  shop, cheapest first ("9 % cheaper"). Each bill line now also shows "@ LKR 80.00" per unit.
+- No migration, no new function: one extra small request per screen (the period before).
+
 ## 0.14.0 — Phase 13: automatic, encrypted backup to your Google Drive
 - **Every night at 02:30** Gedara copies the whole household — every record of every table (75 today,
   new ones included by themselves), the people, and the photos, receipts and manuals — into a "Gedara
