@@ -372,6 +372,9 @@ for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
 done
 ok "firewall: AirPlay from the home network only"
 if [ -d /sys/class/bluetooth ] && ls /sys/class/bluetooth | grep -q hci; then
+  # Raspberry Pi OS soft-blocks Bluetooth until a Wi-Fi country is set (a wired Pi 2 never gets one):
+  # "PowerState: off-blocked", invisible to phones (real Pi 2, 2026-12-14). systemd-rfkill keeps it.
+  rfkill unblock bluetooth 2>/dev/null || true
   systemctl enable --now bluetooth bluealsa bluealsa-aplay >/dev/null 2>&1
   systemctl restart bluealsa bluealsa-aplay
   bluetoothctl discoverable off >/dev/null 2>&1; bluetoothctl pairable off >/dev/null 2>&1

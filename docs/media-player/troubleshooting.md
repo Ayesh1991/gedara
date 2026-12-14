@@ -30,3 +30,10 @@ Cheapest first:
 | Gedara's music **won't start** while a phone plays | that's by design: one source at a time | tap Play → *Play here* |
 
 Still stuck: send me what `install.ps1 -Status` shows, and the speaker's page.
+
+## Phones and PCs can't find the speaker over Bluetooth (adapter found)
+- First open **Let a phone or PC pair (2 min)** in Gedara: outside that window the speaker is hidden.
+- Still hidden: on the Pi, `rfkill list bluetooth` says **Soft blocked: yes** and `bluetoothctl show`
+  says `PowerState: off-blocked` (Raspberry Pi OS blocks Bluetooth until a Wi-Fi country is set).
+  Fix: `sudo rfkill unblock bluetooth`, then `sudo systemctl restart bluetooth gedara-media-agent`.
+  Setup does this itself since 2026-12-14.
