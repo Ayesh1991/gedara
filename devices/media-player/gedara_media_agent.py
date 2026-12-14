@@ -803,7 +803,14 @@ def cmd_pair() -> int:
             except (LookupError, OSError):
                 pass
     url = server_url()
-    r = post(url, {"action": "pair_start", "key_hash": hashlib.sha256(key.encode()).hexdigest(), "hint": key[-4:], "agent": AGENT}, None, 20)
+    try:
+        r = post(url, {"action": "pair_start", "key_hash": hashlib.sha256(key.encode()).hexdigest(), "hint": key[-4:], "agent": AGENT}, None, 20)
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        # A slow or dropped internet connection (seen 2026-12-14: TLS handshake timed out). Nothing
+        # changed: a speaker that was paired stays paired with the same key.
+        print(f"NO INTERNET: could not reach Gedara ({getattr(e, 'reason', e)}).")
+        print("  Nothing changed: if the speaker was paired, it still is. Check the internet and run this again.")
+        return 1
     if r.get("status") == "paired":
         p = post(url, {"action": "pair_poll"}, key, 20)
         print(f"PAIRED: already paired as '{p.get('name')}' in '{p.get('household')}'")

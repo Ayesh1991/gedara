@@ -285,7 +285,7 @@ if ($Music) {
   Step 'Music 3/3 Pairing with Gedara'
   Note 'In Gedara: Settings > Devices > Music speakers > Add speaker, then type the code below.'
   & ssh @sshKeyOpts -t $target 'sudo gedara-media pair && sudo chown gedara-media:gedara-media /etc/gedara-media/key && sudo chmod 600 /etc/gedara-media/key && sudo systemctl restart gedara-media-agent'
-  if ($LASTEXITCODE -ne 0) { Fail 'the speaker is not paired yet: run this again for a new code' }
+  if ($LASTEXITCODE -ne 0) { Fail 'pairing did not finish (see the line above): run this again' }
   Ok 'the speaker is paired and running'
   Add-MusicFolder $ip
   Write-Host ''
