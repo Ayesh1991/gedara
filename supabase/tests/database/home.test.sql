@@ -2,7 +2,7 @@
 -- entities, the owner's choices kept, the climate attributes filtered, entities gone from HA removed),
 -- the owner's chooser rules, commands (controllable only, available only, temperature and mode
 -- checked against the AC, replaced while waiting, picked once in order, done / failed, expiry after
--- 60 s, 60 a minute), the long-poll wait, a removed bridge, renaming, housekeeping.
+-- 60 s, 120 a minute since Phase 8c), the long-poll wait, a removed bridge, renaming, housekeeping.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
@@ -322,11 +322,11 @@ select is((select string_agg(kind, ',' order by kind) from home_event where at <
 -- ── Limits, renaming, removal, housekeeping ───────────────────────────────────
 insert into home_command (household_id, device_id, entity, entity_id, action, status)
   select '00000000-0000-0000-0000-0000000f8ccc', pg_temp.dev(), pg_temp.e('switch.mosquito_vaporizer'), 'switch.mosquito_vaporizer', 'turn_on', 'done'
-  from generate_series(1, 60);
+  from generate_series(1, 120);
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000f8c02","role":"authenticated"}';
 select throws_ok(format($$select rpc_home_command(%L, 'turn_off')$$, pg_temp.e('switch.mosquito_vaporizer')), 'GDRTE', null,
-  'at most 60 commands a minute');
+  'at most 120 commands a minute (60 before Phase 8c)');
 select throws_ok(format($$select rpc_device_update(%L, '{"settings":{"volume":5}}')$$, pg_temp.dev()), '23514', null,
   'a bridge has no settings');
 select is(rpc_device_update(pg_temp.dev(), '{"name":"House"}') ->> 'settings', '{}', 'it can be renamed');

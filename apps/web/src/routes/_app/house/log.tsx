@@ -4,7 +4,7 @@
 // time. Nothing from the cameras ever reaches it (the bridge only sends ESPHome sensors).
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { AppWindow, ChevronLeft, DoorClosed, Gauge, PersonStanding, Power, ScrollText, Snowflake, Sun, Lightbulb, type LucideIcon } from 'lucide-react';
+import { AppWindow, ChevronLeft, DoorClosed, Gauge, PersonStanding, Power, ScrollText, Snowflake, Sun, Lightbulb, Tv, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HomeKind } from '@home/protocol';
@@ -32,7 +32,7 @@ export const Route = createFileRoute('/_app/house/log')({
 });
 
 const ICON: Record<HomeKind, LucideIcon> = {
-  door: DoorClosed, window: AppWindow, presence: PersonStanding, binary: Sun, sensor: Gauge, light: Lightbulb, switch: Power, climate: Snowflake,
+  door: DoorClosed, window: AppWindow, presence: PersonStanding, binary: Sun, sensor: Gauge, light: Lightbulb, switch: Power, climate: Snowflake, tv: Tv,
 };
 const FILTERS: LogFilter[] = ['all', 'openings', 'people', 'sensors'];
 
@@ -136,7 +136,12 @@ function HouseLogPage() {
       );
     }
     const w = words(r.kind);
-    const state = r.state === 'on' ? w.on : r.state === 'off' ? w.off : r.state === 'unavailable' ? t('house.state.unavailable') : r.state;
+    const state =
+      r.state === 'on' ? w.on
+      : r.state === 'off' ? w.off
+      : r.state === 'unavailable' ? t('house.state.unavailable')
+      : r.kind === 'tv' ? t(`house.tv.states.${r.state}`, { defaultValue: r.state })
+      : r.state;
     return (
       <>
         <span>{state}</span>

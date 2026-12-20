@@ -58,6 +58,23 @@ send me a photo or the text. **Never paste the token into a chat.**
    **You should see:** every room, "Everything closed" (or what's open). Switch the vaporizer:
    it turns on in Home Assistant within a second or two.
 
+## Stage G · The TV (Xiaomi Google TV, once)
+1. [ ] On the TV: **Settings → System → Power & energy → Energy modes → Increased** ("Always connected").
+   Without it the TV switches its Wi-Fi off in standby and can't be turned on from Gedara or Home
+   Assistant (in **Low** or **Optimized** it may not even wake from its own remote after an off from
+   Home Assistant). It costs about 1–3 W in standby (roughly Rs 50–150 a month; a plug-in meter tells
+   the real figure).
+2. [ ] In Home Assistant: **Settings → Devices & services → Add integration → Android TV Remote** → pick
+   the TV → type the code it shows. **You should see:** `media_player.mitv_…` and `remote.mitv_…`.
+3. [ ] Give the TV a room (the device's **Area**: Living Room) and, if you like, a name ("TV").
+4. [ ] Update the bridge: the Stage C command again (press Enter to keep the token). **You should see:**
+   `… TVs and sensors` in its log, and the TV under its room in **Settings → Devices → Home Assistant**.
+5. [ ] Turn **Control** on for the TV. Open **House**: the TV card has power, volume, play/pause, the
+   arrow keys with OK, Back, Home, and YouTube / Netflix / Apple TV / Dialog Play.
+   **You should see:** the TV turns on from standby within a few seconds; the arrows move on the TV.
+- Only those keys and those four apps can ever be sent from Gedara (checked in Gedara and on the Pi).
+  Another app means a new version of Gedara and the bridge.
+
 ---
 
 ## Later

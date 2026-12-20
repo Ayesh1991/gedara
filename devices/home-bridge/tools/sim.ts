@@ -8,7 +8,7 @@
 //
 // It makes its own key like the bridge (never printed) and refuses what the real bridge refuses
 // (anything but switch/light on-off and the four climate commands, temperatures outside the AC's
-// range, modes it doesn't have). Plain TypeScript, no dependencies: Node 24 runs it directly.
+// range, modes it doesn't have, TV keys and apps off the fixed lists — Phase 8c). Plain TypeScript, no dependencies: Node 24 runs it directly.
 import { createHash, randomBytes } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ export interface SimCommand {
   id: string;
   entity_id: string;
   action: string;
-  args: { temperature?: number; hvac_mode?: string };
+  args: { temperature?: number; hvac_mode?: string; key?: string; app?: string };
 }
 export interface SimReply {
   ok: boolean;
@@ -34,8 +34,8 @@ export interface SimReply {
 }
 export interface SimEntity {
   entity_id: string;
-  domain: 'binary_sensor' | 'light' | 'switch' | 'climate' | 'sensor';
-  kind: 'door' | 'window' | 'light' | 'switch' | 'climate' | 'presence' | 'binary' | 'sensor';
+  domain: 'binary_sensor' | 'light' | 'switch' | 'climate' | 'sensor' | 'media_player';
+  kind: 'door' | 'window' | 'light' | 'switch' | 'climate' | 'presence' | 'binary' | 'sensor' | 'tv';
   name: string;
   area: string | null;
   state: string;
@@ -64,8 +64,18 @@ export function demoHouse(prefix = ''): SimEntity[] {
   ];
 }
 
+/** Phase 8c: the Living Room TV (HA's Android TV Remote integration), off. */
+export function demoTv(prefix = ''): SimEntity {
+  return { entity_id: `media_player.${prefix}mitv`, domain: 'media_player', kind: 'tv', name: 'Living Room TV', area: 'Living Room',
+    state: 'off', platform: 'androidtv_remote', attrs: { is_volume_muted: false, volume_level: 0.3 } };
+}
+
 const ALLOWED = new Set(['switch.turn_on', 'switch.turn_off', 'light.turn_on', 'light.turn_off', 'climate.turn_on', 'climate.turn_off',
-  'climate.set_temperature', 'climate.set_hvac_mode']);
+  'climate.set_temperature', 'climate.set_hvac_mode',
+  'media_player.turn_on', 'media_player.turn_off', 'media_player.play_pause', 'media_player.volume_up', 'media_player.volume_down',
+  'media_player.volume_mute', 'media_player.key', 'media_player.open_app']);
+const TV_KEYS = new Set(['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME']);
+const TV_APPS: Record<string, string> = { youtube: 'YouTube', netflix: 'Netflix', apple_tv: 'Apple TV', dialog_play: 'Dialog Play' };
 
 export class BridgeSim {
   readonly key = randomBytes(32).toString('base64url');
@@ -73,6 +83,8 @@ export class BridgeSim {
   /** When each command arrived (ms since epoch), for latency checks. */
   readonly received: Array<SimCommand & { at: number }> = [];
   readonly refused: SimCommand[] = [];
+  /** Every TV press the sim carried out, in order (Phase 8c). */
+  readonly tvPresses: string[] = [];
   entities: SimEntity[];
   /** Commands this sim ignores (to test "Home Assistant didn't answer"). */
   deaf = false;
@@ -138,6 +150,19 @@ export class BridgeSim {
     const before = e.state;
     if (c.action === 'turn_on') e.state = e.domain === 'climate' ? 'cool' : 'on';
     else if (c.action === 'turn_off') e.state = 'off';
+    else if (e.domain === 'media_player') {
+      const vol = Number(a.volume_level ?? 0.3);
+      if (c.action === 'key') {
+        if (!TV_KEYS.has(c.args.key ?? '')) return `refused by the bridge: the key ${c.args.key} is not allowed from Gedara`;
+      } else if (c.action === 'open_app') {
+        if (!TV_APPS[c.args.app ?? '']) return `refused by the bridge: the app ${c.args.app} is not allowed from Gedara`;
+        e.attrs = { ...a, app_name: TV_APPS[c.args.app!] };
+      } else if (c.action === 'volume_up') e.attrs = { ...a, volume_level: Math.min(1, Math.round((vol + 0.05) * 100) / 100) };
+      else if (c.action === 'volume_down') e.attrs = { ...a, volume_level: Math.max(0, Math.round((vol - 0.05) * 100) / 100) };
+      else if (c.action === 'volume_mute') e.attrs = { ...a, is_volume_muted: a.is_volume_muted !== true };
+      else if (c.action === 'play_pause') e.state = e.state === 'playing' ? 'paused' : 'playing';
+      this.tvPresses.push(c.action === 'key' ? `key:${c.args.key}` : c.action === 'open_app' ? `app:${c.args.app}` : c.action);
+    }
     else if (c.action === 'set_temperature') {
       const t = c.args.temperature ?? NaN;
       if (!(t >= Number(a.min_temp ?? 16) && t <= Number(a.max_temp ?? 32))) return 'refused by the bridge: temperature out of range';

@@ -1,4 +1,4 @@
-// One room of the House page (Phase 8): its AC, who is there and the sensor values (Phase 8b),
+// One room of the House page (Phase 8): its AC, its TV (Phase 8c, TvCard), who is there and the sensor values (Phase 8b),
 // switches (vaporizer, emergency light …), lights, other binary sensors, then its doors and windows.
 // Status colours never change with the theme: open = amber (caution), closed = teal, a light that's
 // on and someone detected = violet (info), gas / smoke / water = red, unavailable = faint.
@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import type { HomeAction } from '@home/protocol';
 import { Card } from '@/components/ui/card';
 import { Toggle } from '@/components/ui/toggle';
+import { TvCard } from './TvCard';
 import { displayName, isAvailable, isDetected, isOn, isOpen, nextTemperature, sensorValue, type HomeEntity, type Room } from '@/lib/home/queries';
 import { cn } from '@/lib/utils';
 
@@ -233,6 +234,9 @@ export function RoomCard({ room, canWrite, act, busy, time }: Props) {
       </div>
       {room.climates.map((e) => (
         <AcTile key={e.id} e={e} canWrite={canWrite} act={act} busy={busy.has(e.id)} />
+      ))}
+      {room.tvs.map((e) => (
+        <TvCard key={e.id} e={e} canWrite={canWrite} act={act} busy={busy.has(e.id)} />
       ))}
       {room.sensors.length > 0 && <SensorChips list={room.sensors} />}
       {room.presence.length > 0 && (

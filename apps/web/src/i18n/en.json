@@ -3420,7 +3420,7 @@
     },
     "chooser": {
       "title": "What the House page shows",
-      "intro": "Everything Home Assistant has that Gedara can show, by room. Show puts it on the House page; Control lets you and Sandeepani switch it. Type a short name to replace Home Assistant's.",
+      "intro": "Everything Home Assistant has that Gedara can show, by room. Show puts it on the House page; Control lets you and Sandeepani switch it (and use the TV's remote). Type a short name to replace Home Assistant's.",
       "introMember": "What Home Assistant has, by room. Only the owner changes what shows and what can be switched.",
       "nothing": "The bridge hasn't reported anything yet.",
       "show": "Show",
@@ -3480,6 +3480,46 @@
       "more": "Show older",
       "emptyTitle": "Nothing logged yet",
       "emptyBody": "Every door, window, person detected and sensor value Home Assistant reports from now on shows here with its date and time."
+    },
+    "tv": {
+      "power": "{{name}} on or off",
+      "states": {
+        "on": "On",
+        "off": "Off",
+        "standby": "Off",
+        "idle": "On",
+        "playing": "Playing",
+        "paused": "Paused",
+        "buffering": "Loading"
+      },
+      "volume": "volume {{v}}",
+      "muted": "muted",
+      "volumeGroup": "Volume and playback",
+      "volumeDown": "Volume down",
+      "volumeUp": "Volume up",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "playPause": "Play or pause",
+      "arrows": "Arrow keys",
+      "ok": "OK",
+      "back": "Back",
+      "keys": {
+        "DPAD_UP": "Up",
+        "DPAD_DOWN": "Down",
+        "DPAD_LEFT": "Left",
+        "DPAD_RIGHT": "Right",
+        "DPAD_CENTER": "OK",
+        "BACK": "Back",
+        "HOME": "Home"
+      },
+      "apps": "Open an app",
+      "appNames": {
+        "youtube": "YouTube",
+        "netflix": "Netflix",
+        "apple_tv": "Apple TV",
+        "dialog_play": "Dialog Play"
+      },
+      "offHint": "Turn the TV on to use the remote."
     },
     "alerts": {
       "title": "House alerts",

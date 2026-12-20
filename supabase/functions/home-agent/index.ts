@@ -25,7 +25,7 @@ import { corsHeaders, json, readBody, rpcError, sha256Hex, sleep, sourceHash } f
 import { DeviceKey, PairStart, PROTOCOL_VERSION, SyncRequest, waitMs, type HomeCommand } from '../_shared/home/protocol.ts';
 import { sendPush, type VapidKeys } from '../_shared/push/webpush.ts';
 
-const FN_VERSION = 'home-agent-3';
+const FN_VERSION = 'home-agent-4';
 const MAX_BYTES = 262_144; // a full catalog of 400 entities with their states
 const WAIT_CHUNK_MS = 7_000; // one rpc_home_wait (its own cap; PostgREST's statement_timeout is 8 s)
 

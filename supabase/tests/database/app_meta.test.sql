@@ -5,10 +5,10 @@ set local search_path = public, extensions;
 
 select plan(5);
 
-select is(schema_version(), 117, 'schema_version is 117 (automatic backup, restore with a plain SET)');
+select is(schema_version(), 118, 'schema_version is 118 (the TV on the House page)');
 
 set local role anon;
-select is(schema_version(), 117, 'anon can call schema_version()');
+select is(schema_version(), 118, 'anon can call schema_version()');
 select throws_ok($$select * from app_meta$$, '42501', null, 'anon cannot read app_meta');
 
 reset role;
