@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BridgeSim, demoHouse } from '../../devices/home-bridge/tools/sim';
+import { BridgeSim, demoHouse, demoTv } from '../../devices/home-bridge/tools/sim';
 import { E2E_EMAIL, STORAGE_STATE, stagingAdmin } from './staging-guard';
 
 // Phase 8 done-when, with the software bridge (devices/home-bridge/tools/sim.ts) speaking the real
@@ -9,7 +9,8 @@ import { E2E_EMAIL, STORAGE_STATE, stagingAdmin } from './staging-guard';
 // refuses comes back failed, "Home Assistant didn't answer" when it stays silent, and the page fits
 // a 375 px phone. Phase 8b: people detected and sensor values in the rooms, a door opening in House ›
 // Log with its time, and a door alert made only for the person who turned alerts on (never sent to
-// the Pi). Everything is named "E2E-8 …" and removed afterwards (staging only). One project
+// the Pi). Phase 8c: the TV arrives not controllable, the owner turns Control on, power on, arrows +
+// OK in order, volume, an app (keys off the list: supabase/tests/database/home_tv.test.sql). Everything is named "E2E-8 …" and removed afterwards (staging only). One project
 // only: a household has at most one bridge, so if a real one is paired on staging this skips.
 test.use({ storageState: STORAGE_STATE });
 
@@ -32,7 +33,7 @@ test('connect Home Assistant, see the rooms, a window opens, switch the AC and t
   const { count: real } = await admin.from('device').select('id', { count: 'exact', head: true }).eq('kind', 'home').is('revoked_at', null);
   test.skip((real ?? 0) > 0, 'a real Home Assistant bridge is paired on staging');
 
-  const sim = new BridgeSim(agentUrl(), demoHouse(P));
+  const sim = new BridgeSim(agentUrl(), [...demoHouse(P), demoTv(P)]);
   const code = await sim.pairStart();
   await page.goto('/settings/devices');
   await expect(page.getByRole('heading', { name: 'Home Assistant', level: 2 })).toBeVisible();
@@ -48,7 +49,7 @@ test('connect Home Assistant, see the rooms, a window opens, switch the AC and t
   try {
     // The chooser: everything HA has, by room; the owner lets the vaporizer and the emergency light be switched.
     await page.goto('/settings/home-assistant');
-    await expect(page.getByTestId('chooser-row')).toHaveCount(10, { timeout: 30_000 });
+    await expect(page.getByTestId('chooser-row')).toHaveCount(11, { timeout: 30_000 });
     await page.getByRole('switch', { name: 'Control Mosquito Vaporizer from Gedara' }).click();
     await expect(page.getByRole('switch', { name: 'Show Mosquito Vaporizer' })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('switch', { name: 'Control Living Room Emergency Light from Gedara' }).click();
@@ -155,6 +156,31 @@ test('connect Home Assistant, see the rooms, a window opens, switch the AC and t
     await page.screenshot({ path: testInfo.outputPath('house-log-375.png'), fullPage: true });
     const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(wider, 'log: nothing wider than the phone').toBeLessThanOrEqual(0);
+
+    // Phase 8c — the TV: shown, but no remote until the owner turns Control on.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/house');
+    const tv = page.getByTestId('tv-card');
+    await expect(tv).toContainText('Living Room TV');
+    await expect(tv.getByTestId('tv-dpad')).toHaveCount(0);
+    await page.goto('/settings/home-assistant');
+    await page.getByRole('switch', { name: 'Control Living Room TV from Gedara' }).click();
+    await expect(page.getByRole('switch', { name: 'Control Living Room TV from Gedara' })).toHaveAttribute('aria-checked', 'true');
+    await page.goto('/house');
+    await expect(tv.getByRole('button', { name: 'Up', exact: true })).toBeDisabled(); // off: only power works
+    await tv.getByRole('switch', { name: 'Living Room TV on or off' }).click();
+    await expect.poll(() => sim.entity(`media_player.${P}mitv`).state, { timeout: 8000 }).toBe('on');
+    await expect(tv.getByRole('button', { name: 'Up', exact: true })).toBeEnabled();
+    for (const name of ['Up', 'Up', 'Right', 'OK']) await tv.getByRole('button', { name, exact: true }).click();
+    await tv.getByRole('button', { name: 'Volume up' }).click();
+    await tv.getByRole('button', { name: 'Netflix' }).click();
+    await expect.poll(() => sim.tvPresses.join(','), { timeout: 10_000 })
+      .toBe('key:DPAD_UP,key:DPAD_UP,key:DPAD_RIGHT,key:DPAD_CENTER,volume_up,app:netflix');
+    await expect(page.getByTestId('tv-status')).toContainText('Netflix', { timeout: 5000 });
+    await expect(page.getByTestId('tv-status')).toContainText('volume 35');
+    await page.screenshot({ path: testInfo.outputPath('house-tv-375.png'), fullPage: true });
+    const widerTv = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(widerTv, 'TV card: nothing wider than the phone').toBeLessThanOrEqual(0);
   } finally {
     sim.stop();
   }

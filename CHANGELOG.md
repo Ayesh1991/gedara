@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.15.0 — Phase 8c: the TV on the House page
+- **The living-room TV in Gedara** (Xiaomi Google TV through Home Assistant's Android TV Remote
+  integration, over Wi-Fi): on/off, volume − / mute / +, play/pause, the arrow keys with OK, Back and
+  Home, and one tap for **YouTube, Netflix, Apple TV and Dialog Play**. The card shows on/off, the app
+  in front and the volume.
+- **Only those keys and apps** can be sent, checked by Gedara and again by the bridge on the Pi; the
+  TV's remote entity never leaves the Pi. A new TV is shown but can't be controlled until the owner
+  turns **Control** on (Settings › Devices › Home Assistant); then the owner and Sandeepani can use it.
+- Presses go at once and in the order tapped (the limit is now 120 commands a minute for the house).
+- Schema 118 (migration `home_tv`), function home-agent-4, bridge gedara-home 0.3.0 (update it with
+  `install.ps1 -HomeAssistant`). TV setup: docs/home-assistant/setup.md, Stage G (energy mode
+  **Increased**).
+
 ## 0.14.1 — Spending insights like the old ledger
 - **Change against the period before** on Insights › Spending, at every level (categories,
   sub-categories, products, shops, accounts): "↑ 18 % vs Nov" or "vs the 12 months before". Up is

@@ -37,7 +37,7 @@ target_temp_step, hvac_modes` (checked again by `private.home_attrs`).
   temperature at most every 5 minutes (`Throttle`), the full catalog on start and when HA's
   registries change. No report when nothing changed: the long-poll carries the status.
 - Commands expire after 60 s; `done: [{ id, ok, error? }]` closes them (`failed` keeps the reason).
-- Limits: 400 catalog items / states and 50 results per sync, 256 KB body, 60 commands a minute per
+- Limits: 400 catalog items / states and 50 results per sync, 256 KB body, 60 (120 since Phase 8c) commands a minute per
   household; one bridge per household; the bridge's key in `home_token` only (a speaker's or the
   scale's key can't be used here).
 
@@ -52,3 +52,31 @@ target_temp_step, hvac_modes` (checked again by `private.home_attrs`).
   last 2 days) and returns `alerts` (each person's `home_alert_pref`, the household's night, the entity's
   `alert`, throttled through `home_alert_sent`); home-agent sends them with Web Push and **strips them from
   the reply** (they hold the phones' push addresses).
+
+## Phase 8c additions: the TV (gedara-home 0.3.0, home-agent-4, migration 118)
+- Kind `tv`, domain `media_player`, reported **only when `platform == "androidtv_remote"`** (HA's Android
+  TV Remote integration; Chromecast, Spotify and other media players are never reported). The bridge
+  pairs it with the `remote.*` entity of the same HA device (`tv_remotes`) and keeps that to itself:
+  Gedara never sees or names the remote entity.
+- State attrs: `app_name` (1–40 characters), `is_volume_muted` (boolean), `volume_level` (0–1); checked
+  by `TvAttrs` (Zod) and again by `private.home_tv_attrs`. `StateReport.attrs` is one object with the
+  AC's and the TV's keys (Zod drops unknown keys, so a union would strip one side's); SQL keeps the AC's
+  for an AC and the TV's for a TV.
+- New actions, TV only: `play_pause`, `volume_up`, `volume_down`, `volume_mute`, `key { key }`,
+  `open_app { app }`; plus `turn_on` / `turn_off`. Keys: `DPAD_UP|DOWN|LEFT|RIGHT|CENTER`, `BACK`, `HOME`
+  (`TV_KEYS`). Apps: `youtube`, `netflix`, `apple_tv`, `dialog_play` (`TV_APPS`); the bridge maps each to
+  its Android package (`TV_APPS` in the bridge; a missing package is refused). Checked in
+  `rpc_home_command` **and** in the bridge's `plan_tv`.
+- What the bridge calls: on / off / play-pause / volume → `media_player.turn_on|turn_off|media_play_pause|
+  volume_up|volume_down` on the TV; mute → `media_player.volume_mute { is_volume_muted: not now }`;
+  `key` → `remote.send_command { command }` and `open_app` → `remote.turn_on { activity: <package> }` on
+  its remote. `plan_call` now returns the target entity too.
+- Presses queue in order: only on/off, temperature and mode replace a waiting command of their kind;
+  `home_command.created_at` defaults to `clock_timestamp()` so commands are never tied. The household
+  limit is **120** commands a minute (was 60). The web app sends presses without waiting for each to be
+  confirmed (no busy state, no polling per press); on/off still waits. Expect ~0.5–1.5 s per press
+  through the long-poll.
+- A new TV is shown but **not controllable** until the owner turns Control on; its changes can be logged
+  (Log switch, off by default) and it never alerts. The TV is an urgent kind on the bridge (changes go
+  within ~1 s).
+

@@ -28,14 +28,33 @@ const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 const text = (max: number) => z.string().max(max);
 
 /** What Gedara shows from Home Assistant: doors and windows (binary_sensors), lights, switches, the AC;
- *  and (Phase 8b, from ESPHome devices only) people detected, other binary sensors and sensor values. */
-export const KINDS = ['door', 'window', 'light', 'switch', 'climate', 'presence', 'binary', 'sensor'] as const;
+ *  (Phase 8b, from ESPHome devices only) people detected, other binary sensors and sensor values; and
+ *  (Phase 8c) a Google TV from HA's Android TV Remote integration (media_player, kind `tv`). */
+export const KINDS = ['door', 'window', 'light', 'switch', 'climate', 'presence', 'binary', 'sensor', 'tv'] as const;
 export type HomeKind = (typeof KINDS)[number];
-export const DOMAINS = ['binary_sensor', 'light', 'switch', 'climate', 'sensor'] as const;
+export const DOMAINS = ['binary_sensor', 'light', 'switch', 'climate', 'sensor', 'media_player'] as const;
 export type HomeDomain = (typeof DOMAINS)[number];
-/** The only commands there are; the bridge maps them to switch/light/climate services and nothing else. */
-export const ACTIONS = ['turn_on', 'turn_off', 'set_temperature', 'set_hvac_mode'] as const;
+/** The only commands there are; the bridge maps them to switch/light/climate/media_player/remote
+ *  services and nothing else. TV-only: play_pause … open_app (Phase 8c). */
+export const ACTIONS = [
+  'turn_on',
+  'turn_off',
+  'set_temperature',
+  'set_hvac_mode',
+  'play_pause',
+  'volume_up',
+  'volume_down',
+  'volume_mute',
+  'key',
+  'open_app',
+] as const;
 export type HomeAction = (typeof ACTIONS)[number];
+/** The TV keys Gedara can press (remote.send_command); checked again in SQL and on the Pi. */
+export const TV_KEYS = ['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME'] as const;
+export type TvKey = (typeof TV_KEYS)[number];
+/** The apps Gedara can open; the bridge maps each to its Android package. */
+export const TV_APPS = ['youtube', 'netflix', 'apple_tv', 'dialog_play'] as const;
+export type TvApp = (typeof TV_APPS)[number];
 export const HA_STATES = ['connected', 'connecting', 'auth_failed', 'unreachable'] as const;
 export type HaState = (typeof HA_STATES)[number];
 
@@ -68,7 +87,9 @@ export const CatalogItem = z
         ? ['door', 'window', 'presence', 'binary'].includes(e.kind)
         : e.domain === 'sensor'
           ? e.kind === 'sensor'
-          : e.kind === e.domain,
+          : e.domain === 'media_player'
+            ? e.kind === 'tv'
+            : e.kind === e.domain,
     'kind must match the domain',
   );
 export type CatalogItem = z.infer<typeof CatalogItem>;
@@ -86,10 +107,22 @@ export const ClimateAttrs = z
   .partial();
 export type ClimateAttrs = z.infer<typeof ClimateAttrs>;
 
+/** What Gedara shows of a TV (Phase 8c): the app in front, mute, volume 0–1. */
+export const TvAttrs = z
+  .object({
+    app_name: z.string().min(1).max(40),
+    is_volume_muted: z.boolean(),
+    volume_level: z.number().finite().min(0).max(1),
+  })
+  .partial();
+export type TvAttrs = z.infer<typeof TvAttrs>;
+
 export const StateReport = z.object({
   entity_id: EntityId,
   state: text(30),
-  attrs: ClimateAttrs.optional(),
+  /** One object for both: Zod drops unknown keys, so a union would strip one side's. SQL keeps
+   *  the AC's keys for an AC and the TV's for a TV. */
+  attrs: ClimateAttrs.extend(TvAttrs.shape).optional(),
   changed_at: z.iso.datetime({ offset: true }).optional(),
 });
 export type StateReport = z.infer<typeof StateReport>;
@@ -129,7 +162,7 @@ export interface HomeCommand {
   id: string;
   entity_id: string;
   action: HomeAction;
-  args: { temperature?: number; hvac_mode?: string };
+  args: { temperature?: number; hvac_mode?: string; key?: TvKey; app?: TvApp };
 }
 
 export interface SyncReply {

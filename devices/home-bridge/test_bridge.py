@@ -78,12 +78,12 @@ class States(unittest.TestCase):
 
 class Allowed(unittest.TestCase):
     def test_the_controls_gedara_has(self):
-        self.assertEqual(b.plan_call({"entity_id": "switch.mosquito_vaporizer", "action": "turn_on"}, KNOWN), ("switch", "turn_on", {}))
-        self.assertEqual(b.plan_call({"entity_id": "light.mist_rgb", "action": "turn_off"}, KNOWN), ("light", "turn_off", {}))
+        self.assertEqual(b.plan_call({"entity_id": "switch.mosquito_vaporizer", "action": "turn_on"}, KNOWN), ("switch", "turn_on", {}, "switch.mosquito_vaporizer"))
+        self.assertEqual(b.plan_call({"entity_id": "light.mist_rgb", "action": "turn_off"}, KNOWN), ("light", "turn_off", {}, "light.mist_rgb"))
         self.assertEqual(b.plan_call({"entity_id": "climate.bedroom_ac", "action": "set_temperature", "args": {"temperature": 24.5}}, KNOWN),
-                         ("climate", "set_temperature", {"temperature": 24.5}))
+                         ("climate", "set_temperature", {"temperature": 24.5}, "climate.bedroom_ac"))
         self.assertEqual(b.plan_call({"entity_id": "climate.bedroom_ac", "action": "set_hvac_mode", "args": {"hvac_mode": "dry"}}, KNOWN),
-                         ("climate", "set_hvac_mode", {"hvac_mode": "dry"}))
+                         ("climate", "set_hvac_mode", {"hvac_mode": "dry"}, "climate.bedroom_ac"))
 
     def test_refused_whatever_gedara_asks(self):
         bad = [
@@ -107,7 +107,10 @@ class Allowed(unittest.TestCase):
     def test_the_allow_list_is_exactly_this(self):
         self.assertEqual(b.ALLOWED, {("switch", "turn_on"), ("switch", "turn_off"), ("light", "turn_on"), ("light", "turn_off"),
                                      ("climate", "turn_on"), ("climate", "turn_off"), ("climate", "set_temperature"),
-                                     ("climate", "set_hvac_mode")})
+                                     ("climate", "set_hvac_mode"),
+                                     ("media_player", "turn_on"), ("media_player", "turn_off"), ("media_player", "play_pause"),
+                                     ("media_player", "volume_up"), ("media_player", "volume_down"), ("media_player", "volume_mute"),
+                                     ("media_player", "key"), ("media_player", "open_app")})
 
 
 class Throttling(unittest.TestCase):
@@ -179,6 +182,76 @@ class Sensors(unittest.TestCase):
         self.assertFalse(g.due("sensor.h", "46", "%", 10))
         self.assertTrue(g.due("sensor.h", "47", "%", 10))
         self.assertTrue(g.due("sensor.t", "unavailable", "°C", 5))
+
+
+TV = {"entity_id": "media_player.mitv_axfu0", "state": "on",
+      "attributes": {"friendly_name": "Living Room", "app_id": "com.google.android.youtube.tv", "app_name": "YouTube",
+                     "is_volume_muted": False, "volume_level": 0.35, "entity_picture": "/api/media_player_proxy/x",
+                     "supported_features": 22461}}
+TV_KNOWN = KNOWN | {TV["entity_id"]: TV}
+REMOTES = {"media_player.mitv_axfu0": "remote.mitv_axfu0"}
+
+
+class Tv(unittest.TestCase):
+    """Phase 8c: a Google TV from HA's Android TV Remote integration."""
+
+    def test_only_from_android_tv_remote(self):
+        self.assertEqual(b.kind_of("media_player.mitv_axfu0", {}, "androidtv_remote"), "tv")
+        self.assertIsNone(b.kind_of("media_player.mitv_axfu0", {}, None))
+        self.assertIsNone(b.kind_of("media_player.spotify", {}, "spotify"))
+        self.assertIsNone(b.kind_of("media_player.living_room_cast", {}, "cast"))
+        self.assertIsNone(b.kind_of("remote.mitv_axfu0", {}, "androidtv_remote"))  # the remote is never reported
+
+    def test_catalog_and_its_remote(self):
+        states = [TV, {"entity_id": "remote.mitv_axfu0", "state": "on", "attributes": {"current_activity": "com.google.android.youtube.tv"}},
+                  {"entity_id": "media_player.mitv_cast", "state": "off", "attributes": {}}]
+        entities = [
+            {"entity_id": "media_player.mitv_axfu0", "platform": "androidtv_remote", "device_id": "tv1", "area_id": None},
+            {"entity_id": "remote.mitv_axfu0", "platform": "androidtv_remote", "device_id": "tv1"},
+            {"entity_id": "media_player.mitv_cast", "platform": "cast", "device_id": "tv1"},
+            {"entity_id": "remote.other", "platform": "androidtv_remote", "device_id": "tv2"},
+        ]
+        cat = b.build_catalog(states, entities, [{"id": "tv1", "area_id": "living_room"}], [{"area_id": "living_room", "name": "Living Room"}])
+        self.assertEqual(cat, [{"entity_id": "media_player.mitv_axfu0", "domain": "media_player", "kind": "tv", "name": "Living Room",
+                                "area": "Living Room", "platform": "androidtv_remote"}])
+        self.assertEqual(b.tv_remotes(cat, entities), REMOTES)
+        self.assertEqual(b.tv_remotes(cat, entities[:1]), {})  # no remote entity: keys and apps will be refused
+
+    def test_state_keeps_only_app_mute_and_volume(self):
+        self.assertEqual(b.state_report(TV), {"entity_id": "media_player.mitv_axfu0", "state": "on",
+                                              "attrs": {"app_name": "YouTube", "is_volume_muted": False, "volume_level": 0.35}})
+        off = {"entity_id": "media_player.mitv_axfu0", "state": "off", "attributes": {"app_name": " ", "volume_level": 7, "is_volume_muted": "no"}}
+        self.assertEqual(b.state_report(off)["attrs"], {})
+
+    def test_the_tv_controls(self):
+        call = lambda action, args=None: b.plan_call({"entity_id": TV["entity_id"], "action": action, "args": args or {}}, TV_KNOWN, REMOTES)  # noqa: E731
+        self.assertEqual(call("turn_on"), ("media_player", "turn_on", {}, "media_player.mitv_axfu0"))
+        self.assertEqual(call("turn_off"), ("media_player", "turn_off", {}, "media_player.mitv_axfu0"))
+        self.assertEqual(call("play_pause"), ("media_player", "media_play_pause", {}, "media_player.mitv_axfu0"))
+        self.assertEqual(call("volume_up"), ("media_player", "volume_up", {}, "media_player.mitv_axfu0"))
+        self.assertEqual(call("volume_mute"), ("media_player", "volume_mute", {"is_volume_muted": True}, "media_player.mitv_axfu0"))
+        self.assertEqual(call("key", {"key": "DPAD_CENTER"}), ("remote", "send_command", {"command": "DPAD_CENTER"}, "remote.mitv_axfu0"))
+        self.assertEqual(call("open_app", {"app": "netflix"}), ("remote", "turn_on", {"activity": "com.netflix.ninja"}, "remote.mitv_axfu0"))
+        muted = TV_KNOWN | {TV["entity_id"]: {**TV, "attributes": {**TV["attributes"], "is_volume_muted": True}}}
+        self.assertEqual(b.plan_call({"entity_id": TV["entity_id"], "action": "volume_mute"}, muted, REMOTES)[2], {"is_volume_muted": False})
+
+    def test_tv_refusals(self):
+        bad = [
+            ("key", {"key": "POWER"}), ("key", {"key": "SETTINGS"}), ("key", {"key": ["DPAD_UP"]}), ("key", {}),
+            ("open_app", {"app": "com.netflix.ninja"}), ("open_app", {"app": "settings"}), ("open_app", {}),
+            ("set_temperature", {"temperature": 24}), ("toggle", {}), ("play_media", {"media_content_id": "x"}),
+        ]
+        for action, args in bad:
+            with self.subTest(action=action, args=args), self.assertRaises(b.Refused):
+                b.plan_call({"entity_id": TV["entity_id"], "action": action, "args": args}, TV_KNOWN, REMOTES)
+        with self.assertRaises(b.Refused):  # no remote known for this TV
+            b.plan_call({"entity_id": TV["entity_id"], "action": "key", "args": {"key": "HOME"}}, TV_KNOWN, {})
+        with self.assertRaises(b.Refused):  # TV actions are not for a light
+            b.plan_call({"entity_id": "light.mist_rgb", "action": "key", "args": {"key": "HOME"}}, TV_KNOWN, REMOTES)
+
+    def test_apps_and_keys_match_gedara(self):
+        self.assertEqual(set(b.TV_APPS), {"youtube", "netflix", "apple_tv", "dialog_play"})
+        self.assertEqual(b.TV_KEYS, {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME"})
 
 
 class Address(unittest.TestCase):

@@ -15,8 +15,11 @@ an AC's room temperature at most every 5 minutes (Supabase's log budget).
 
 What it will do: only switch/light turn_on/turn_off and climate turn_on/turn_off/set_temperature/
 set_hvac_mode, on an entity it reported, with the temperature inside that AC's own range and a
-mode it has. Everything else is refused here, whatever Gedara asks: no locks, alarms, covers,
-scripts, automations, scenes or homeassistant.* services, ever.
+mode it has; and (Phase 8c) for a Google TV from HA's Android TV Remote integration: on/off,
+play/pause, volume up/down/mute, the arrow keys + OK/Back/Home (TV_KEYS) and opening the apps in
+TV_APPS, through the TV's own remote.* entity (found by its HA device; Gedara never names it).
+Everything else is refused here, whatever Gedara asks: no locks, alarms, covers, scripts,
+automations, scenes, other keys or apps, or homeassistant.* services, ever.
 
     gedara-home pair       make the key (once) and show the pairing code until Gedara has it
     gedara-home setup-ha   ask for Home Assistant's address and token (hidden), then check them
@@ -46,7 +49,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-VERSION = "0.2.1"
+VERSION = "0.3.0"
 # Long-poll: Gedara holds a quiet sync this many seconds (one logged request a minute, not ~7 every
 # 25 s; Supabase's free Log Ingestion is the tight quota). Needs media-agent-4 / home-agent-3.
 WAIT_S = 55
@@ -71,7 +74,7 @@ ENTITY_ID = re.compile(r"^[a-z_]{1,30}\.[a-z0-9_]{1,120}$")
 OPENING_CLASSES = {"door", "window", "opening", "garage_door"}
 PRESENCE_CLASSES = {"motion", "occupancy", "presence"}
 # Sent within ~1 s (alerts, the House page); the rest is batched every QUIET_EVERY seconds.
-URGENT_KINDS = {"door", "window", "light", "switch", "climate"}
+URGENT_KINDS = {"door", "window", "light", "switch", "climate", "tv"}
 QUIET_EVERY = 30.0
 SENSOR_EVERY = 300.0  # a sensor value goes to the log at most every 5 min, sooner if it moves enough
 MAX_PENDING_EVENTS = 2000  # kept while the internet is down (the oldest go first)
@@ -80,7 +83,23 @@ ALLOWED = {
     ("switch", "turn_on"), ("switch", "turn_off"),
     ("light", "turn_on"), ("light", "turn_off"),
     ("climate", "turn_on"), ("climate", "turn_off"), ("climate", "set_temperature"), ("climate", "set_hvac_mode"),
+    # Phase 8c: the TV (media_player from androidtv_remote). key / open_app go to its remote.* entity.
+    ("media_player", "turn_on"), ("media_player", "turn_off"), ("media_player", "play_pause"),
+    ("media_player", "volume_up"), ("media_player", "volume_down"), ("media_player", "volume_mute"),
+    ("media_player", "key"), ("media_player", "open_app"),
 }
+TV_PLATFORM = "androidtv_remote"
+TV_KEYS = {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME"}
+# Gedara's app name → the Android package HA's remote.turn_on opens (read from the TV's
+# current_activity in HA). None: not known yet, refused until it is.
+TV_APPS: dict[str, str | None] = {
+    "youtube": "com.google.android.youtube.tv",
+    "netflix": "com.netflix.ninja",
+    "apple_tv": "com.apple.atve.androidtv.appletv",
+    "dialog_play": None,
+}
+TV_SERVICES = {"turn_on": "turn_on", "turn_off": "turn_off", "play_pause": "media_play_pause",
+               "volume_up": "volume_up", "volume_down": "volume_down"}
 CLIMATE_ATTRS = ("current_temperature", "temperature", "min_temp", "max_temp", "target_temp_step", "hvac_modes")
 ROOM_TEMP_EVERY = 300.0  # seconds between room-temperature-only reports of an AC
 MAX_CATALOG = 400
@@ -104,6 +123,8 @@ def kind_of(entity_id: str, attrs: dict, platform: str | None = None) -> str | N
     domain = entity_id.split(".", 1)[0]
     if domain in ("light", "switch", "climate"):
         return domain
+    if domain == "media_player":
+        return "tv" if platform == TV_PLATFORM else None
     dc = str(attrs.get("device_class") or "")
     if domain == "binary_sensor":
         if dc == "window":
@@ -161,6 +182,28 @@ def build_catalog(states: list[dict], entities: list[dict], devices: list[dict],
     return out[:MAX_CATALOG]
 
 
+def tv_remotes(catalog: list[dict], entities: list[dict]) -> dict[str, str]:
+    """Each reported TV (media_player) → the remote.* entity of the same HA device, from the same
+    integration. Kept on the Pi: Gedara only ever names the media_player."""
+    reg = {e.get("entity_id"): e for e in entities if isinstance(e, dict)}
+    remote_by_device: dict[str, str] = {}
+    for e in entities:
+        if not isinstance(e, dict):
+            continue
+        eid = str(e.get("entity_id") or "")
+        if (eid.startswith("remote.") and ENTITY_ID.match(eid) and e.get("platform") == TV_PLATFORM
+                and e.get("device_id") and not e.get("disabled_by")):
+            remote_by_device.setdefault(str(e["device_id"]), eid)
+    out = {}
+    for c in catalog:
+        if c.get("kind") != "tv":
+            continue
+        dev = (reg.get(c["entity_id"]) or {}).get("device_id")
+        if dev and str(dev) in remote_by_device:
+            out[c["entity_id"]] = remote_by_device[str(dev)]
+    return out
+
+
 def _num(v) -> float | None:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and -50 <= v <= 100 else None
 
@@ -183,12 +226,25 @@ def state_report(s: dict) -> dict:
         if isinstance(modes, list):
             attrs["hvac_modes"] = [str(m)[:20] for m in modes if isinstance(m, str)][:10]
         r["attrs"] = attrs
+    elif eid.startswith("media_player."):
+        a = s.get("attributes") or {}
+        attrs = {}
+        name = a.get("app_name")
+        if isinstance(name, str) and name.strip():
+            attrs["app_name"] = name.strip()[:40]
+        if isinstance(a.get("is_volume_muted"), bool):
+            attrs["is_volume_muted"] = a["is_volume_muted"]
+        v = a.get("volume_level")
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1:
+            attrs["volume_level"] = round(float(v), 3)
+        r["attrs"] = attrs
     return r
 
 
-def plan_call(cmd: dict, known: dict[str, dict]) -> tuple[str, str, dict]:
-    """Gedara's command → (domain, service, service_data) for HA, or Refused. `known` is the latest
-    HA state of every entity the bridge reported (entity_id → state object)."""
+def plan_call(cmd: dict, known: dict[str, dict], remotes: dict[str, str] | None = None) -> tuple[str, str, dict, str]:
+    """Gedara's command → (domain, service, service_data, target entity) for HA, or Refused. `known`
+    is the latest HA state of every entity the bridge reported (entity_id → state object); `remotes`
+    each TV's remote.* entity (tv_remotes)."""
     eid = str(cmd.get("entity_id") or "")
     action = str(cmd.get("action") or "")
     args = cmd.get("args") if isinstance(cmd.get("args"), dict) else {}
@@ -208,14 +264,39 @@ def plan_call(cmd: dict, known: dict[str, dict]) -> tuple[str, str, dict]:
         hi = 32.0 if hi is None else hi
         if t < lo or t > hi or round(t * 2) != t * 2:
             raise Refused(f"temperature must be {lo:g} to {hi:g} in half degrees")
-        return domain, action, {"temperature": float(t)}
+        return domain, action, {"temperature": float(t)}, eid
     if action == "set_hvac_mode":
         mode = args.get("hvac_mode")
         modes = attrs.get("hvac_modes") if isinstance(attrs.get("hvac_modes"), list) else []
         if not isinstance(mode, str) or mode not in modes:
             raise Refused(f"this AC has no mode {mode!r}")
-        return domain, action, {"hvac_mode": mode}
-    return domain, action, {}
+        return domain, action, {"hvac_mode": mode}, eid
+    if domain == "media_player":
+        return plan_tv(eid, action, args, attrs, remotes or {})
+    return domain, action, {}, eid
+
+
+def plan_tv(eid: str, action: str, args: dict, attrs: dict, remotes: dict[str, str]) -> tuple[str, str, dict, str]:
+    """A TV command (Phase 8c). Keys and apps only from the fixed lists, sent to the TV's own remote."""
+    if action in TV_SERVICES:
+        return "media_player", TV_SERVICES[action], {}, eid
+    if action == "volume_mute":
+        return "media_player", "volume_mute", {"is_volume_muted": attrs.get("is_volume_muted") is not True}, eid
+    remote = remotes.get(eid)
+    if not remote:
+        raise Refused("this TV has no remote entity in Home Assistant")
+    if action == "key":
+        key = args.get("key")
+        if not isinstance(key, str) or key not in TV_KEYS:
+            raise Refused(f"the key {key!r} is not allowed from Gedara")
+        return "remote", "send_command", {"command": key}, remote
+    if action == "open_app":
+        app = args.get("app")
+        package = TV_APPS.get(app) if isinstance(app, str) else None
+        if not package:
+            raise Refused(f"the app {app!r} is not allowed from Gedara (or its id isn't known yet)")
+        return "remote", "turn_on", {"activity": package}, remote
+    raise Refused(f"media_player.{action} is not allowed from Gedara")
 
 
 class Throttle:
@@ -486,8 +567,8 @@ class HomeAssistant:
                 pass
 
 
-def read_house(ha: "HomeAssistant") -> tuple[list[dict], list[dict]]:
-    """(catalog, states) from HA. The registries only give rooms: if HA refuses one (an older HA,
+def read_house(ha: "HomeAssistant") -> tuple[list[dict], list[dict], dict[str, str]]:
+    """(catalog, states, TV → remote) from HA. The registries only give rooms: if HA refuses one (an older HA,
     or a user without the right), everything still works and shows under "Other"."""
     states = ha.request({"type": "get_states"}).get("result") or []
     regs = []
@@ -497,7 +578,8 @@ def read_house(ha: "HomeAssistant") -> tuple[list[dict], list[dict]]:
         except RuntimeError as e:
             log(f"[HA] {kind}: {e} (rooms may be missing)")
             regs.append([])
-    return build_catalog(states, *regs), states
+    catalog = build_catalog(states, *regs)
+    return catalog, states, tv_remotes(catalog, regs[0])
 
 
 # ── The bridge ────────────────────────────────────────────────────────────────
@@ -513,6 +595,7 @@ class Bridge:
         self.throttle = Throttle()
         self.gate = SensorGate()
         self.kinds: dict[str, str] = {}  # entity_id → kind, from the catalog
+        self.remotes: dict[str, str] = {}  # TV media_player → its remote.* entity (never sent to Gedara)
         self.units: dict[str, str | None] = {}
         self.pending_states: dict[str, dict] = {}
         self.events: list[dict] = []  # changes for the house log, oldest first
@@ -532,7 +615,7 @@ class Bridge:
             log(f"[HA] setup: {e}")
 
     def load_all(self) -> None:
-        catalog, states = read_house(self.ha)
+        catalog, states, remotes = read_house(self.ha)
         ids = {c["entity_id"] for c in catalog}
         with self.lock:
             self.catalog = catalog
@@ -540,9 +623,10 @@ class Bridge:
             self.known = {s["entity_id"]: s for s in states if s.get("entity_id") in ids}
             self.kinds = {c["entity_id"]: c["kind"] for c in catalog}
             self.units = {c["entity_id"]: c.get("unit") for c in catalog}
+            self.remotes = remotes
             self.throttle = Throttle()  # Gedara gets every state again with the new catalog
             self.pending_states = {eid: state_report(s) for eid, s in self.known.items()}
-        log(f"[HA] {len(catalog)} doors, windows, lights, switches, ACs and sensors")
+        log(f"[HA] {len(catalog)} doors, windows, lights, switches, ACs, TVs and sensors")
         self.report_now.set()
 
     def on_event(self, event: dict) -> None:
@@ -640,9 +724,10 @@ class Bridge:
         try:
             with self.lock:
                 known = dict(self.known)
-            domain, service, data = plan_call(c, known)
+                remotes = dict(self.remotes)
+            domain, service, data, target = plan_call(c, known, remotes)
             self.ha.request({"type": "call_service", "domain": domain, "service": service,
-                             "target": {"entity_id": c["entity_id"]}, "service_data": data}, timeout=15)
+                             "target": {"entity_id": target}, "service_data": data}, timeout=15)
             log(f"[CMD] {c['entity_id']} {c['action']} {data or ''}")
         except Refused as e:
             ok, err = False, f"refused by the bridge: {e}"[:200]

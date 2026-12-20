@@ -3,7 +3,7 @@
 // has, by room, with Show / Control and a short name (owner only) — and removing the bridge.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
-import { AppWindow, ChevronLeft, DoorClosed, Gauge, HousePlug, Lightbulb, PersonStanding, Power, Snowflake, Sun, Trash2, type LucideIcon } from 'lucide-react';
+import { AppWindow, ChevronLeft, DoorClosed, Gauge, HousePlug, Lightbulb, PersonStanding, Power, Snowflake, Sun, Trash2, Tv, type LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -30,7 +30,7 @@ export const Route = createFileRoute('/_app/settings/home-assistant')({
 });
 
 const ICON: Record<HomeKind, LucideIcon> = {
-  door: DoorClosed, window: AppWindow, light: Lightbulb, switch: Power, climate: Snowflake, presence: PersonStanding, binary: Sun, sensor: Gauge,
+  door: DoorClosed, window: AppWindow, light: Lightbulb, switch: Power, climate: Snowflake, presence: PersonStanding, binary: Sun, sensor: Gauge, tv: Tv,
 };
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
@@ -48,7 +48,7 @@ function EntityRow({ e, isOwner }: { e: HomeEntity; isOwner: boolean }) {
   const [label, setLabel] = useState(e.label ?? '');
   const [busy, setBusy] = useState(false);
   const Icon = ICON[e.kind];
-  const canControl = e.kind === 'light' || e.kind === 'switch' || e.kind === 'climate';
+  const canControl = e.kind === 'light' || e.kind === 'switch' || e.kind === 'climate' || e.kind === 'tv';
 
   const canAlert = e.kind === 'door' || e.kind === 'window' || e.kind === 'presence';
 

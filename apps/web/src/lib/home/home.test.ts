@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CatalogItem, StateReport, SyncRequest, waitMs } from '@home/protocol';
+import { CatalogItem, StateReport, SyncRequest, TV_APPS, TV_KEYS, waitMs } from '@home/protocol';
 import {
   bridgeOnline,
   displayName,
@@ -18,12 +18,14 @@ import {
   sensorValue,
   shortDuration,
   type HomeEvent,
+  TV_PRESSES,
+  tvVolume,
 } from './logic';
 
 let n = 0;
 function ent(p: Partial<HomeEntity> & Pick<HomeEntity, 'kind'>): HomeEntity {
   n++;
-  const domain = p.kind === 'door' || p.kind === 'window' ? 'binary_sensor' : p.kind;
+  const domain = p.domain ?? (p.kind === 'door' || p.kind === 'window' ? 'binary_sensor' : p.kind);
   return {
     id: `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`,
     household_id: 'h',
@@ -201,5 +203,53 @@ describe('Phase 8b: people, sensors and the house log', () => {
   it('a day in Colombo is 18:30 to 18:30 UTC', () => {
     expect(dayRange('2026-11-02', 'Asia/Colombo')).toEqual({ from: '2026-11-01T18:30:00.000Z', to: '2026-11-02T18:30:00.000Z' });
     expect(localDay('2026-11-01T19:00:00Z', 'Asia/Colombo')).toBe('2026-11-02');
+  });
+});
+
+describe('Phase 8c: the TV', () => {
+  const tv = (p: Partial<HomeEntity> = {}) =>
+    ent({ kind: 'tv', domain: 'media_player', entity_id: 'media_player.mitv_axfu0', ha_name: 'Living Room', area: 'Living Room', ...p });
+
+  it('is on unless off, standby or unavailable', () => {
+    expect(isOn(tv({ state: 'on' }))).toBe(true);
+    expect(isOn(tv({ state: 'playing' }))).toBe(true);
+    expect(isOn(tv({ state: 'idle' }))).toBe(true);
+    expect(isOn(tv({ state: 'off' }))).toBe(false);
+    expect(isOn(tv({ state: 'standby' }))).toBe(false);
+    expect(isOn(tv({ state: 'unavailable' }))).toBe(false);
+  });
+
+  it('has its own place in the room, after the AC', () => {
+    const t = tv({ state: 'on' });
+    const [room] = roomsOf([t, ent({ kind: 'climate', area: 'Living Room' })]);
+    expect(room!.tvs).toEqual([t]);
+    expect(room!.climates).toHaveLength(1);
+  });
+
+  it('volume as a whole percent, only when HA said', () => {
+    expect(tvVolume(tv({ attrs: { volume_level: 0.354 } }))).toBe(35);
+    expect(tvVolume(tv({ attrs: {} }))).toBeNull();
+    expect(tvVolume(tv({ attrs: { volume_level: 3 } }))).toBeNull();
+  });
+
+  it('mute flips at once, other presses wait for the TV', () => {
+    expect(optimistic(tv({ attrs: { is_volume_muted: false } }), 'volume_mute', {}).attrs.is_volume_muted).toBe(true);
+    const t = tv({ state: 'on' });
+    expect(optimistic(t, 'key', { key: 'DPAD_UP' })).toBe(t);
+    expect(TV_PRESSES.has('key') && TV_PRESSES.has('open_app') && !TV_PRESSES.has('turn_on')).toBe(true);
+  });
+
+  it('the bridge may report a TV only as a media_player, with its three attrs', () => {
+    expect(CatalogItem.safeParse({ entity_id: 'media_player.mitv_axfu0', domain: 'media_player', kind: 'tv', name: 'TV' }).success).toBe(true);
+    expect(CatalogItem.safeParse({ entity_id: 'light.tv', domain: 'light', kind: 'tv', name: 'TV' }).success).toBe(false);
+    expect(CatalogItem.safeParse({ entity_id: 'media_player.x', domain: 'media_player', kind: 'light', name: 'x' }).success).toBe(false);
+    const r = StateReport.parse({ entity_id: 'media_player.mitv_axfu0', state: 'on', attrs: { app_name: 'YouTube', is_volume_muted: false, volume_level: 0.4, app_id: 'x' } });
+    expect(r.attrs).toEqual({ app_name: 'YouTube', is_volume_muted: false, volume_level: 0.4 });
+    expect(StateReport.safeParse({ entity_id: 'media_player.x', state: 'on', attrs: { volume_level: 2 } }).success).toBe(false);
+  });
+
+  it('the keys and apps are exactly the fixed lists', () => {
+    expect([...TV_KEYS]).toEqual(['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME']);
+    expect([...TV_APPS]).toEqual(['youtube', 'netflix', 'apple_tv', 'dialog_play']);
   });
 });

@@ -1,6 +1,6 @@
 // Home Assistant in Gedara (Phase 8) — the pure part (no Supabase import, so tests can load it):
 // what is open / on / available, rooms and the summary line, optimistic tiles, AC temperature steps,
-// error words, the house log's rows (Phase 8b). lib/home/queries.ts re-exports all of it.
+// error words, the house log's rows (Phase 8b), the TV (Phase 8c). lib/home/queries.ts re-exports all of it.
 import type { HomeAction, HomeKind } from '@home/protocol';
 
 export interface ClimateAttrs {
@@ -12,19 +12,26 @@ export interface ClimateAttrs {
   hvac_modes?: string[];
 }
 
+/** What a TV reports (Phase 8c): the app in front, mute, volume 0–1. */
+export interface TvAttrs {
+  app_name?: string;
+  is_volume_muted?: boolean;
+  volume_level?: number;
+}
+
 export interface HomeEntity {
   id: string;
   household_id: string;
   device_id: string;
   entity_id: string;
-  domain: 'binary_sensor' | 'light' | 'switch' | 'climate' | 'sensor';
+  domain: 'binary_sensor' | 'light' | 'switch' | 'climate' | 'sensor' | 'media_player';
   kind: HomeKind;
   ha_name: string;
   label: string | null;
   area: string | null;
   device_class: string | null;
   state: string | null;
-  attrs: ClimateAttrs;
+  attrs: ClimateAttrs & TvAttrs;
   shown: boolean;
   controllable: boolean;
   /** Phase 8b: where it comes from ("esphome" …), a sensor's unit, kept in the log, sends alerts. */
@@ -53,9 +60,21 @@ export function isAvailable(e: Pick<HomeEntity, 'state'>): boolean {
 
 /** Doors and windows: "on" means open in Home Assistant. */
 export const isOpen = (e: Pick<HomeEntity, 'kind' | 'state'>) => (e.kind === 'door' || e.kind === 'window') && e.state === 'on';
-/** Lights and switches are on; an AC is on in any mode but "off". */
+/** Lights and switches are on; an AC is on in any mode but "off"; a TV is on unless off / standby. */
 export const isOn = (e: Pick<HomeEntity, 'kind' | 'state'>) =>
-  e.kind === 'climate' ? isAvailable(e) && e.state !== 'off' : (e.kind === 'light' || e.kind === 'switch') && e.state === 'on';
+  e.kind === 'climate' || e.kind === 'tv'
+    ? isAvailable(e) && e.state !== 'off' && e.state !== 'standby'
+    : (e.kind === 'light' || e.kind === 'switch') && e.state === 'on';
+
+/** TV actions that are button presses (Phase 8c): sent at once and in order, without waiting for
+ *  each to be confirmed (polling every press would cost requests; the card shows the TV's state). */
+export const TV_PRESSES: ReadonlySet<HomeAction> = new Set(['play_pause', 'volume_up', 'volume_down', 'volume_mute', 'key', 'open_app']);
+
+/** The TV's volume as a whole percent, or null when Home Assistant didn't say. */
+export function tvVolume(e: Pick<HomeEntity, 'attrs'>): number | null {
+  const v = e.attrs.volume_level;
+  return typeof v === 'number' && v >= 0 && v <= 1 ? Math.round(v * 100) : null;
+}
 
 export interface Room {
   name: string | null; // null = no room in Home Assistant ("Other")
@@ -63,13 +82,15 @@ export interface Room {
   lights: HomeEntity[];
   switches: HomeEntity[];
   climates: HomeEntity[];
+  /** Phase 8c: TVs. */
+  tvs: HomeEntity[];
   /** Phase 8b: people detected, sensor values, other binary sensors (dark detection …). */
   presence: HomeEntity[];
   sensors: HomeEntity[];
   binaries: HomeEntity[];
 }
 
-const KIND_ORDER: Record<HomeKind, number> = { climate: 0, presence: 1, sensor: 2, switch: 3, light: 4, binary: 5, door: 6, window: 7 };
+const KIND_ORDER: Record<HomeKind, number> = { climate: 0, tv: 1, presence: 2, sensor: 3, switch: 4, light: 5, binary: 6, door: 7, window: 8 };
 export const kindOrder = (k: HomeKind) => KIND_ORDER[k];
 
 /** Someone detected (a presence sensor that is on). */
@@ -90,13 +111,14 @@ export function roomsOf(entities: HomeEntity[], collator = new Intl.Collator()):
     .filter((e) => e.shown)
     .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || collator.compare(displayName(a), displayName(b)));
   for (const e of sorted) {
-    const r = map.get(e.area) ?? { name: e.area, openings: [], lights: [], switches: [], climates: [], presence: [], sensors: [], binaries: [] };
+    const r = map.get(e.area) ?? { name: e.area, openings: [], lights: [], switches: [], climates: [], tvs: [], presence: [], sensors: [], binaries: [] };
     if (e.kind === 'door' || e.kind === 'window') r.openings.push(e);
     else if (e.kind === 'light') r.lights.push(e);
     else if (e.kind === 'switch') r.switches.push(e);
     else if (e.kind === 'presence') r.presence.push(e);
     else if (e.kind === 'sensor') r.sensors.push(e);
     else if (e.kind === 'binary') r.binaries.push(e);
+    else if (e.kind === 'tv') r.tvs.push(e);
     else r.climates.push(e);
     map.set(e.area, r);
   }
@@ -138,6 +160,10 @@ export function optimistic(e: HomeEntity, action: HomeAction, args: Record<strin
       return { ...e, attrs: { ...e.attrs, temperature: Number(args.temperature) } };
     case 'set_hvac_mode':
       return { ...e, state: String(args.hvac_mode) };
+    case 'volume_mute':
+      return { ...e, attrs: { ...e.attrs, is_volume_muted: e.attrs.is_volume_muted !== true } };
+    default:
+      return e; // TV presses: the TV's own report shows what happened
   }
 }
 
