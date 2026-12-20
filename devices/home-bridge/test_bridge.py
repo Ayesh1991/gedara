@@ -231,7 +231,8 @@ class Tv(unittest.TestCase):
         self.assertEqual(call("volume_up"), ("media_player", "volume_up", {}, "media_player.mitv_axfu0"))
         self.assertEqual(call("volume_mute"), ("media_player", "volume_mute", {"is_volume_muted": True}, "media_player.mitv_axfu0"))
         self.assertEqual(call("key", {"key": "DPAD_CENTER"}), ("remote", "send_command", {"command": "DPAD_CENTER"}, "remote.mitv_axfu0"))
-        self.assertEqual(call("open_app", {"app": "netflix"}), ("remote", "turn_on", {"activity": "com.netflix.ninja"}, "remote.mitv_axfu0"))
+        self.assertEqual(call("open_app", {"app": "netflix"}), ("remote", "turn_on", {"activity": "https://www.netflix.com/title"}, "remote.mitv_axfu0"))
+        self.assertEqual(call("open_app", {"app": "prime_video"})[2], {"activity": "https://app.primevideo.com"})
         muted = TV_KNOWN | {TV["entity_id"]: {**TV, "attributes": {**TV["attributes"], "is_volume_muted": True}}}
         self.assertEqual(b.plan_call({"entity_id": TV["entity_id"], "action": "volume_mute"}, muted, REMOTES)[2], {"is_volume_muted": False})
 
@@ -250,7 +251,9 @@ class Tv(unittest.TestCase):
             b.plan_call({"entity_id": "light.mist_rgb", "action": "key", "args": {"key": "HOME"}}, TV_KNOWN, REMOTES)
 
     def test_apps_and_keys_match_gedara(self):
-        self.assertEqual(set(b.TV_APPS), {"youtube", "netflix", "apple_tv", "dialog_play"})
+        self.assertEqual(set(b.TV_APPS), {"youtube", "netflix", "apple_tv", "prime_video", "dialog_play"})
+        with self.assertRaises(b.Refused):  # Dialog Play's id isn't known yet
+            b.plan_call({"entity_id": TV["entity_id"], "action": "open_app", "args": {"app": "dialog_play"}}, TV_KNOWN, REMOTES)
         self.assertEqual(b.TV_KEYS, {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME"})
 
 

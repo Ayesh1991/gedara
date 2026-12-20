@@ -3517,8 +3517,10 @@
         "youtube": "YouTube",
         "netflix": "Netflix",
         "apple_tv": "Apple TV",
+        "prime_video": "Prime Video",
         "dialog_play": "Dialog Play"
       },
+      "homeScreen": "Home screen",
       "offHint": "Turn the TV on to use the remote."
     },
     "alerts": {

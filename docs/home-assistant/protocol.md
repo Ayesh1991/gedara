@@ -63,13 +63,15 @@ target_temp_step, hvac_modes` (checked again by `private.home_attrs`).
   AC's and the TV's keys (Zod drops unknown keys, so a union would strip one side's); SQL keeps the AC's
   for an AC and the TV's for a TV.
 - New actions, TV only: `play_pause`, `volume_up`, `volume_down`, `volume_mute`, `key { key }`,
-  `open_app { app }`; plus `turn_on` / `turn_off`. Keys: `DPAD_UP|DOWN|LEFT|RIGHT|CENTER`, `BACK`, `HOME`
-  (`TV_KEYS`). Apps: `youtube`, `netflix`, `apple_tv`, `dialog_play` (`TV_APPS`); the bridge maps each to
-  its Android package (`TV_APPS` in the bridge; a missing package is refused). Checked in
+  `open_app { app }`; plus `turn_on` / `turn_off`. Since 0.15.1 (migration 119, bridge 0.3.1) the apps
+  include `prime_video`, and the bridge opens each by its **link**, not its package (the Xiaomi TV ignored
+  `remote.turn_on { activity: <package> }` without an error). Keys: `DPAD_UP|DOWN|LEFT|RIGHT|CENTER`, `BACK`, `HOME`
+  (`TV_KEYS`). Apps: `youtube`, `netflix`, `apple_tv`, `prime_video`, `dialog_play` (`TV_APPS`); the bridge
+  maps each to the link it opens (`TV_APPS` in the bridge; a missing one is refused). Checked in
   `rpc_home_command` **and** in the bridge's `plan_tv`.
 - What the bridge calls: on / off / play-pause / volume → `media_player.turn_on|turn_off|media_play_pause|
   volume_up|volume_down` on the TV; mute → `media_player.volume_mute { is_volume_muted: not now }`;
-  `key` → `remote.send_command { command }` and `open_app` → `remote.turn_on { activity: <package> }` on
+  `key` → `remote.send_command { command }` and `open_app` → `remote.turn_on { activity: <link> }` on
   its remote. `plan_call` now returns the target entity too.
 - Presses queue in order: only on/off, temperature and mode replace a waiting command of their kind;
   `home_command.created_at` defaults to `clock_timestamp()` so commands are never tied. The household

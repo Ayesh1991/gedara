@@ -23,7 +23,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TV_APPS, type HomeAction, type TvApp, type TvKey } from '@home/protocol';
 import { Toggle } from '@/components/ui/toggle';
-import { displayName, isAvailable, isOn, tvVolume, type HomeEntity } from '@/lib/home/queries';
+import { displayName, isAvailable, isOn, tvApp, tvVolume, type HomeEntity } from '@/lib/home/queries';
 import { cn } from '@/lib/utils';
 
 type Act = (e: HomeEntity, action: HomeAction, args?: Record<string, unknown>) => Promise<void>;
@@ -70,6 +70,9 @@ export function TvCard({ e, canWrite, act, busy }: { e: HomeEntity; canWrite: bo
   const vol = tvVolume(e);
   const muted = e.attrs.is_volume_muted === true;
   const playing = e.state === 'playing';
+  const front = on ? tvApp(e.attrs.app_name) : null;
+  const frontApp = front && 'app' in front ? front.app : null;
+  const frontWord = !front ? null : 'name' in front ? front.name : front.app === 'home' ? t('house.tv.homeScreen') : t(`house.tv.appNames.${front.app}`);
   const press = (action: HomeAction, args?: Record<string, unknown>) => void act(e, action, args);
   const stateWord = !available
     ? t('house.state.unavailable')
@@ -83,9 +86,9 @@ export function TvCard({ e, canWrite, act, busy }: { e: HomeEntity; canWrite: bo
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15.5px] font-medium">{displayName(e)}</span>
-          <span className="block text-[13px] leading-snug text-muted" data-testid="tv-status">
+          <span className="block text-[13px] leading-snug text-muted [overflow-wrap:anywhere]" data-testid="tv-status">
             {stateWord}
-            {on && e.attrs.app_name && ` · ${e.attrs.app_name}`}
+            {frontWord && ` · ${frontWord}`}
             {on && vol !== null && (
               <>
                 {' · '}
@@ -148,8 +151,8 @@ export function TvCard({ e, canWrite, act, busy }: { e: HomeEntity; canWrite: bo
                 type="button"
                 disabled={!live}
                 onClick={() => press('open_app', { app })}
-                aria-pressed={on && e.attrs.app_name === t(`house.tv.appNames.${app}`)}
-                className="h-11 truncate rounded-full border border-line-2 px-3 text-[14px] text-muted transition-colors hover:text-text disabled:opacity-40 aria-pressed:border-teal/60 aria-pressed:text-text"
+                aria-pressed={frontApp === app}
+                className="h-11 truncate rounded-full border odd:last:col-span-2 border-line-2 px-3 text-[14px] text-muted transition-colors hover:text-text disabled:opacity-40 aria-pressed:border-teal/60 aria-pressed:text-text"
               >
                 {t(`house.tv.appNames.${app}`)}
               </button>

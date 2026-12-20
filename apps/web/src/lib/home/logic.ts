@@ -1,7 +1,7 @@
 // Home Assistant in Gedara (Phase 8) — the pure part (no Supabase import, so tests can load it):
 // what is open / on / available, rooms and the summary line, optimistic tiles, AC temperature steps,
 // error words, the house log's rows (Phase 8b), the TV (Phase 8c). lib/home/queries.ts re-exports all of it.
-import type { HomeAction, HomeKind } from '@home/protocol';
+import type { HomeAction, HomeKind, TvApp } from '@home/protocol';
 
 export interface ClimateAttrs {
   current_temperature?: number | null;
@@ -67,8 +67,32 @@ export const isOn = (e: Pick<HomeEntity, 'kind' | 'state'>) =>
     : (e.kind === 'light' || e.kind === 'switch') && e.state === 'on';
 
 /** TV actions that are button presses (Phase 8c): sent at once and in order, without waiting for
- *  each to be confirmed (polling every press would cost requests; the card shows the TV's state). */
-export const TV_PRESSES: ReadonlySet<HomeAction> = new Set(['play_pause', 'volume_up', 'volume_down', 'volume_mute', 'key', 'open_app']);
+ *  each to be confirmed (polling every press would cost requests; the card shows the TV's state).
+ *  Opening an app is one tap, so it waits like on/off and says so when it fails (0.15.1). */
+export const TV_PRESSES: ReadonlySet<HomeAction> = new Set(['play_pause', 'volume_up', 'volume_down', 'volume_mute', 'key']);
+
+/** Home Assistant names the app in front by its Android package unless it knows it. */
+const TV_APP_PACKAGES: Record<string, TvApp | 'home'> = {
+  'com.google.android.youtube.tv': 'youtube',
+  'com.netflix.ninja': 'netflix',
+  'com.apple.atve.androidtv.appletv': 'apple_tv',
+  'com.amazon.amazonvideo.livingroom': 'prime_video',
+  'com.google.android.apps.tv.launcherx': 'home',
+  'com.google.android.tvlauncher': 'home',
+};
+/** Not an app anyone opened: the TV's own remote service (shown while on the home screen). */
+const TV_NOT_APPS = new Set(['com.google.android.tv.remote.service']);
+
+/** The app in front for people: one of Gedara's apps, the home screen, another app's own name,
+ *  or nothing (unknown / the remote service). */
+export function tvApp(appName: string | undefined): { app: TvApp | 'home' } | { name: string } | null {
+  if (!appName || TV_NOT_APPS.has(appName)) return null;
+  const known = TV_APP_PACKAGES[appName];
+  if (known) return { app: known };
+  const byName: Record<string, TvApp> = { youtube: 'youtube', netflix: 'netflix', 'apple tv': 'apple_tv', 'prime video': 'prime_video' };
+  const named = byName[appName.toLowerCase()];
+  return named ? { app: named } : { name: appName };
+}
 
 /** The TV's volume as a whole percent, or null when Home Assistant didn't say. */
 export function tvVolume(e: Pick<HomeEntity, 'attrs'>): number | null {
