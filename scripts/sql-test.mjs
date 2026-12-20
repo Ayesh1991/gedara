@@ -48,7 +48,14 @@ function appliedVersions() {
     stdio: ['ignore', 'pipe', 'pipe'],
     shell,
   });
-  return new Set([...out.matchAll(/"version":\s*"(\d+)"/g)].map((m) => m[1]));
+  // JSON ("version": "20261220090000") or the box table 2.121.0 prints (│ 20261220090000 │): every
+  // 14-digit migration version in the output.
+  const versions = new Set([...out.matchAll(/\b(\d{14})\b/g)].map((m) => m[1]));
+  if (versions.size === 0) {
+    console.error('Could not read the applied migrations from the CLI output; refusing to replay them all:\n' + out.slice(0, 500));
+    process.exit(2);
+  }
+  return versions;
 }
 
 let migrationsSql = '';
