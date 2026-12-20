@@ -70,9 +70,9 @@ send me a photo or the text. **Never paste the token into a chat.**
 4. [ ] Update the bridge: the Stage C command again (press Enter to keep the token). **You should see:**
    `… TVs and sensors` in its log, and the TV under its room in **Settings → Devices → Home Assistant**.
 5. [ ] Turn **Control** on for the TV. Open **House**: the TV card has power, volume, play/pause, the
-   arrow keys with OK, Back, Home, and YouTube / Netflix / Apple TV / Dialog Play.
+   arrow keys with OK, Back, Home, and YouTube / Netflix / Apple TV / Prime Video / Dialog Play.
    **You should see:** the TV turns on from standby within a few seconds; the arrows move on the TV.
-- Only those keys and those four apps can ever be sent from Gedara (checked in Gedara and on the Pi).
+- Only those keys and those five apps can ever be sent from Gedara (checked in Gedara and on the Pi).
   Another app means a new version of Gedara and the bridge.
 
 ---
