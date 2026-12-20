@@ -49,7 +49,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 # Long-poll: Gedara holds a quiet sync this many seconds (one logged request a minute, not ~7 every
 # 25 s; Supabase's free Log Ingestion is the tight quota). Needs media-agent-4 / home-agent-3.
 WAIT_S = 55
@@ -90,12 +90,14 @@ ALLOWED = {
 }
 TV_PLATFORM = "androidtv_remote"
 TV_KEYS = {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME"}
-# Gedara's app name → the Android package HA's remote.turn_on opens (read from the TV's
-# current_activity in HA). None: not known yet, refused until it is.
+# Gedara's app name → what HA's remote.turn_on opens (its `activity`). Links, not package names:
+# the Xiaomi TV ignored a bare package (HA accepted it, nothing opened) but opens these links in the
+# app (tested from HA Developer Tools, 2026-12-20). None: not known yet, refused until it is.
 TV_APPS: dict[str, str | None] = {
-    "youtube": "com.google.android.youtube.tv",
-    "netflix": "com.netflix.ninja",
-    "apple_tv": "com.apple.atve.androidtv.appletv",
+    "youtube": "https://www.youtube.com",
+    "netflix": "https://www.netflix.com/title",
+    "apple_tv": "https://tv.apple.com",
+    "prime_video": "https://app.primevideo.com",
     "dialog_play": None,
 }
 TV_SERVICES = {"turn_on": "turn_on", "turn_off": "turn_off", "play_pause": "media_play_pause",

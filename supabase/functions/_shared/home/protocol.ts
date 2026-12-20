@@ -53,7 +53,7 @@ export type HomeAction = (typeof ACTIONS)[number];
 export const TV_KEYS = ['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME'] as const;
 export type TvKey = (typeof TV_KEYS)[number];
 /** The apps Gedara can open; the bridge maps each to its Android package. */
-export const TV_APPS = ['youtube', 'netflix', 'apple_tv', 'dialog_play'] as const;
+export const TV_APPS = ['youtube', 'netflix', 'apple_tv', 'prime_video', 'dialog_play'] as const;
 export type TvApp = (typeof TV_APPS)[number];
 export const HA_STATES = ['connected', 'connecting', 'auth_failed', 'unreachable'] as const;
 export type HaState = (typeof HA_STATES)[number];

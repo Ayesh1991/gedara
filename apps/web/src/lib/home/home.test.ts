@@ -19,6 +19,7 @@ import {
   shortDuration,
   type HomeEvent,
   TV_PRESSES,
+  tvApp,
   tvVolume,
 } from './logic';
 
@@ -236,7 +237,7 @@ describe('Phase 8c: the TV', () => {
     expect(optimistic(tv({ attrs: { is_volume_muted: false } }), 'volume_mute', {}).attrs.is_volume_muted).toBe(true);
     const t = tv({ state: 'on' });
     expect(optimistic(t, 'key', { key: 'DPAD_UP' })).toBe(t);
-    expect(TV_PRESSES.has('key') && TV_PRESSES.has('open_app') && !TV_PRESSES.has('turn_on')).toBe(true);
+    expect(TV_PRESSES.has('key') && !TV_PRESSES.has('open_app') && !TV_PRESSES.has('turn_on')).toBe(true); // an app waits and says if it failed
   });
 
   it('the bridge may report a TV only as a media_player, with its three attrs', () => {
@@ -250,6 +251,15 @@ describe('Phase 8c: the TV', () => {
 
   it('the keys and apps are exactly the fixed lists', () => {
     expect([...TV_KEYS]).toEqual(['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME']);
-    expect([...TV_APPS]).toEqual(['youtube', 'netflix', 'apple_tv', 'dialog_play']);
+    expect([...TV_APPS]).toEqual(['youtube', 'netflix', 'apple_tv', 'prime_video', 'dialog_play']);
+  });
+
+  it('names the app in front for people', () => {
+    expect(tvApp('com.netflix.ninja')).toEqual({ app: 'netflix' });
+    expect(tvApp('YouTube')).toEqual({ app: 'youtube' });
+    expect(tvApp('com.google.android.apps.tv.launcherx')).toEqual({ app: 'home' });
+    expect(tvApp('com.google.android.tv.remote.service')).toBeNull(); // the remote service is not an app
+    expect(tvApp('Dialog ViU')).toEqual({ name: 'Dialog ViU' });
+    expect(tvApp(undefined)).toBeNull();
   });
 });

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.1 — TV apps open, and Prime Video
+- **The app buttons now open the apps.** The Xiaomi TV ignored a request by package name (Home Assistant
+  accepted it, nothing happened); the bridge now opens each app by its link (https://www.youtube.com,
+  https://www.netflix.com/title, https://tv.apple.com, https://app.primevideo.com). Bridge gedara-home
+  0.3.1 (`install.ps1 -HomeAssistant`).
+- **Prime Video** joins YouTube, Netflix, Apple TV and Dialog Play (schema 119, migration `home_tv_prime`).
+  Dialog Play still waits for its app id.
+- An app tap now waits for the TV's answer and says so when it fails; the card shows "YouTube",
+  "Netflix", "Home screen" instead of Android package names (and never "com.google.android.tv.remote.service"),
+  and a long name wraps instead of running off the card.
+
 ## 0.15.0 — Phase 8c: the TV on the House page
 - **The living-room TV in Gedara** (Xiaomi Google TV through Home Assistant's Android TV Remote
   integration, over Wi-Fi): on/off, volume − / mute / +, play/pause, the arrow keys with OK, Back and

@@ -3580,8 +3580,10 @@
         "youtube": "YouTube",
         "netflix": "Netflix",
         "apple_tv": "Apple TV",
+        "prime_video": "Prime Video",
         "dialog_play": "Dialog Play"
       },
+      "homeScreen": "මුල් තිරය",
       "offHint": "දුරස්ථ පාලකය භාවිත කිරීමට TV එක දමන්න."
     },
     "alerts": {
