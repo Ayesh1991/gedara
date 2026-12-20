@@ -65,7 +65,10 @@ target_temp_step, hvac_modes` (checked again by `private.home_attrs`).
 - New actions, TV only: `play_pause`, `volume_up`, `volume_down`, `volume_mute`, `key { key }`,
   `open_app { app }`; plus `turn_on` / `turn_off`. Since 0.15.1 (migration 119, bridge 0.3.1) the apps
   include `prime_video`, and the bridge opens each by its **link**, not its package (the Xiaomi TV ignored
-  `remote.turn_on { activity: <package> }` without an error). Keys: `DPAD_UP|DOWN|LEFT|RIGHT|CENTER`, `BACK`, `HOME`
+  `remote.turn_on { activity: <package> }` without an error). Dialog Play (`com.dialog.app.atv`) answers
+  no link: bridge 0.3.2 opens its Play Store page and sends `DPAD_CENTER` 3 s later (`then_ok`), after
+  reporting the command done. This TV always reports `app_id` = `com.google.android.tv.remote.service`,
+  so the card can't show the app in front. Keys: `DPAD_UP|DOWN|LEFT|RIGHT|CENTER`, `BACK`, `HOME`
   (`TV_KEYS`). Apps: `youtube`, `netflix`, `apple_tv`, `prime_video`, `dialog_play` (`TV_APPS`); the bridge
   maps each to the link it opens (`TV_APPS` in the bridge; a missing one is refused). Checked in
   `rpc_home_command` **and** in the bridge's `plan_tv`.

@@ -49,7 +49,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-VERSION = "0.3.1"
+VERSION = "0.3.2"
 # Long-poll: Gedara holds a quiet sync this many seconds (one logged request a minute, not ~7 every
 # 25 s; Supabase's free Log Ingestion is the tight quota). Needs media-agent-4 / home-agent-3.
 WAIT_S = 55
@@ -93,13 +93,17 @@ TV_KEYS = {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BA
 # Gedara's app name → what HA's remote.turn_on opens (its `activity`). Links, not package names:
 # the Xiaomi TV ignored a bare package (HA accepted it, nothing opened) but opens these links in the
 # app (tested from HA Developer Tools, 2026-12-20). None: not known yet, refused until it is.
+# Dialog Play answers no link, so its Play Store page opens (with Open already selected) and the
+# bridge presses OK a moment later (TV_THEN_OK).
 TV_APPS: dict[str, str | None] = {
     "youtube": "https://www.youtube.com",
     "netflix": "https://www.netflix.com/title",
     "apple_tv": "https://tv.apple.com",
     "prime_video": "https://app.primevideo.com",
-    "dialog_play": None,
+    "dialog_play": "https://play.google.com/store/apps/details?id=com.dialog.app.atv",
 }
+TV_THEN_OK = {"dialog_play"}
+TV_OK_AFTER_S = 3.0
 TV_SERVICES = {"turn_on": "turn_on", "turn_off": "turn_off", "play_pause": "media_play_pause",
                "volume_up": "volume_up", "volume_down": "volume_down"}
 CLIMATE_ATTRS = ("current_temperature", "temperature", "min_temp", "max_temp", "target_temp_step", "hvac_modes")
@@ -299,6 +303,15 @@ def plan_tv(eid: str, action: str, args: dict, attrs: dict, remotes: dict[str, s
             raise Refused(f"the app {app!r} is not allowed from Gedara (or its id isn't known yet)")
         return "remote", "turn_on", {"activity": package}, remote
     raise Refused(f"media_player.{action} is not allowed from Gedara")
+
+
+def then_ok(cmd: dict, target: str) -> tuple[str, str, dict, str] | None:
+    """After opening an app that only has a store page (Dialog Play): OK on its remote, which
+    presses the page's Open button. None for everything else."""
+    args = cmd.get("args") if isinstance(cmd.get("args"), dict) else {}
+    if cmd.get("action") == "open_app" and args.get("app") in TV_THEN_OK and target.startswith("remote."):
+        return "remote", "send_command", {"command": "DPAD_CENTER"}, target
+    return None
 
 
 class Throttle:
@@ -722,7 +735,7 @@ class Bridge:
         return reply
 
     def run_command(self, c: dict) -> None:
-        ok, err = True, None
+        ok, err, after = True, None, None
         try:
             with self.lock:
                 known = dict(self.known)
@@ -731,6 +744,7 @@ class Bridge:
             self.ha.request({"type": "call_service", "domain": domain, "service": service,
                              "target": {"entity_id": target}, "service_data": data}, timeout=15)
             log(f"[CMD] {c['entity_id']} {c['action']} {data or ''}")
+            after = then_ok(c, target)
         except Refused as e:
             ok, err = False, f"refused by the bridge: {e}"[:200]
             log(f"[CMD] refused {c.get('entity_id')} {c.get('action')}: {e}")
@@ -740,6 +754,15 @@ class Bridge:
         with self.lock:
             self.done.append({"id": c["id"], "ok": ok, **({"error": err} if err else {})})
         self.report_now.set()
+        if after:  # Gedara already has its answer; the OK follows once the store page is up
+            time.sleep(TV_OK_AFTER_S)
+            try:
+                d, s, data, target = after
+                self.ha.request({"type": "call_service", "domain": d, "service": s,
+                                 "target": {"entity_id": target}, "service_data": data}, timeout=15)
+                log(f"[CMD] {c['entity_id']} OK after opening {c['args'].get('app')}")
+            except Exception as e:  # noqa: BLE001
+                log(f"[CMD] OK after opening failed: {e}")
 
     def has_news(self) -> bool:
         """Something to send now: results, a new catalog, an urgent change (doors, windows, lights,
