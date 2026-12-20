@@ -74,7 +74,7 @@ const ALLOWED = new Set(['switch.turn_on', 'switch.turn_off', 'light.turn_on', '
   'climate.set_temperature', 'climate.set_hvac_mode',
   'media_player.turn_on', 'media_player.turn_off', 'media_player.play_pause', 'media_player.volume_up', 'media_player.volume_down',
   'media_player.volume_mute', 'media_player.key', 'media_player.open_app']);
-const TV_KEYS = new Set(['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME']);
+const TV_KEYS = new Set(['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME', 'SETTINGS', 'ESCAPE', 'CHANNEL_UP', 'CHANNEL_DOWN']);
 const TV_APPS: Record<string, string> = { youtube: 'YouTube', netflix: 'Netflix', apple_tv: 'Apple TV', prime_video: 'Prime Video', dialog_play: 'Dialog Play' };
 
 export class BridgeSim {

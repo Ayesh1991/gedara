@@ -3573,8 +3573,16 @@
         "DPAD_RIGHT": "දකුණට",
         "DPAD_CENTER": "OK",
         "BACK": "ආපසු",
-        "HOME": "මුල් තිරය"
+        "HOME": "මුල් තිරය",
+        "SETTINGS": "සැකසුම්",
+        "ESCAPE": "ඉවත් වන්න",
+        "CHANNEL_UP": "ඊළඟ නාලිකාව",
+        "CHANNEL_DOWN": "පෙර නාලිකාව"
       },
+      "moreKeys": "සැකසුම්, ඉවත්වීම සහ නාලිකා",
+      "exit": "EXIT",
+      "chUp": "CH+",
+      "chDown": "CH−",
       "apps": "යෙදුමක් විවෘත කරන්න",
       "appNames": {
         "youtube": "YouTube",

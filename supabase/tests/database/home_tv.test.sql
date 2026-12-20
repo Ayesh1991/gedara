@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(32);
+select plan(33);
 
 create temp table t_c (k text primary key, v jsonb) on commit drop;
 grant all on t_c to public;
@@ -85,6 +85,7 @@ select lives_ok(format($$select rpc_home_command(%L, 'volume_up')$$, pg_temp.tv(
 select lives_ok(format($$select rpc_home_command(%L, 'volume_up')$$, pg_temp.tv()), '… volume up again');
 select lives_ok(format($$select rpc_home_command(%L, 'open_app', '{"app":"dialog_play"}')$$, pg_temp.tv()), '… opens Dialog Play');
 select lives_ok(format($$select rpc_home_command(%L, 'open_app', '{"app":"prime_video"}')$$, pg_temp.tv()), '… and Prime Video (migration 119)');
+select lives_ok(format($$select rpc_home_command(%L, 'key', '{"key":"CHANNEL_UP"}')$$, pg_temp.tv()), '… Channel up (migration 119)');
 select throws_ok(format($$select rpc_home_command(%L, 'key', '{"key":"POWER"}')$$, pg_temp.tv()), '23514', null, 'a key off the list is refused');
 select throws_ok(format($$select rpc_home_command(%L, 'key', '{"key":"KEYCODE_SETTINGS"}')$$, pg_temp.tv()), '23514', null, '… so is any other key');
 select throws_ok(format($$select rpc_home_command(%L, 'open_app', '{"app":"com.example.anything"}')$$, pg_temp.tv()), '23514', null, 'an app off the list is refused');
@@ -94,7 +95,7 @@ select throws_ok(format($$select rpc_home_command(%L, 'key', '{"key":"HOME"}')$$
 reset role;
 select is((select string_agg(action || coalesce(':' || coalesce(args ->> 'key', args ->> 'app'), ''), ',' order by created_at, id)
              from home_command where entity = pg_temp.tv() and status = 'queued'),
-  'key:DPAD_UP,key:DPAD_UP,key:DPAD_CENTER,volume_up,volume_up,open_app:dialog_play,open_app:prime_video',
+  'key:DPAD_UP,key:DPAD_UP,key:DPAD_CENTER,volume_up,volume_up,open_app:dialog_play,open_app:prime_video,key:CHANNEL_UP',
   'presses queue in order, none replaced, only the key or app kept in args');
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-00000008c001","role":"authenticated"}';

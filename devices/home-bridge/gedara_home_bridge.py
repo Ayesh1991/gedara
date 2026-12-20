@@ -16,7 +16,7 @@ an AC's room temperature at most every 5 minutes (Supabase's log budget).
 What it will do: only switch/light turn_on/turn_off and climate turn_on/turn_off/set_temperature/
 set_hvac_mode, on an entity it reported, with the temperature inside that AC's own range and a
 mode it has; and (Phase 8c) for a Google TV from HA's Android TV Remote integration: on/off,
-play/pause, volume up/down/mute, the arrow keys + OK/Back/Home (TV_KEYS) and opening the apps in
+play/pause, volume up/down/mute, the arrow keys + OK/Back/Home, Settings, Exit, Channel up/down (TV_KEYS) and opening the apps in
 TV_APPS, through the TV's own remote.* entity (found by its HA device; Gedara never names it).
 Everything else is refused here, whatever Gedara asks: no locks, alarms, covers, scripts,
 automations, scenes, other keys or apps, or homeassistant.* services, ever.
@@ -49,7 +49,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-VERSION = "0.3.2"
+VERSION = "0.3.3"
 # Long-poll: Gedara holds a quiet sync this many seconds (one logged request a minute, not ~7 every
 # 25 s; Supabase's free Log Ingestion is the tight quota). Needs media-agent-4 / home-agent-3.
 WAIT_S = 55
@@ -89,7 +89,7 @@ ALLOWED = {
     ("media_player", "key"), ("media_player", "open_app"),
 }
 TV_PLATFORM = "androidtv_remote"
-TV_KEYS = {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME"}
+TV_KEYS = {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME", "SETTINGS", "ESCAPE", "CHANNEL_UP", "CHANNEL_DOWN"}  # ESCAPE = the remote's Exit
 # Gedara's app name → what HA's remote.turn_on opens (its `activity`). Links, not package names:
 # the Xiaomi TV ignored a bare package (HA accepted it, nothing opened) but opens these links in the
 # app (tested from HA Developer Tools, 2026-12-20). None: not known yet, refused until it is.

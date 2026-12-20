@@ -68,7 +68,7 @@ target_temp_step, hvac_modes` (checked again by `private.home_attrs`).
   `remote.turn_on { activity: <package> }` without an error). Dialog Play (`com.dialog.app.atv`) answers
   no link: bridge 0.3.2 opens its Play Store page and sends `DPAD_CENTER` 3 s later (`then_ok`), after
   reporting the command done. This TV always reports `app_id` = `com.google.android.tv.remote.service`,
-  so the card can't show the app in front. Keys: `DPAD_UP|DOWN|LEFT|RIGHT|CENTER`, `BACK`, `HOME`
+  so the card can't show the app in front. Keys: `DPAD_UP|DOWN|LEFT|RIGHT|CENTER`, `BACK`, `HOME`, `SETTINGS`, `ESCAPE` (the remote's Exit), `CHANNEL_UP|DOWN`
   (`TV_KEYS`). Apps: `youtube`, `netflix`, `apple_tv`, `prime_video`, `dialog_play` (`TV_APPS`); the bridge
   maps each to the link it opens (`TV_APPS` in the bridge; a missing one is refused). Checked in
   `rpc_home_command` **and** in the bridge's `plan_tv`.
