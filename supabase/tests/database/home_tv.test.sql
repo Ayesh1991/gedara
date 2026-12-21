@@ -85,7 +85,7 @@ select lives_ok(format($$select rpc_home_command(%L, 'volume_up')$$, pg_temp.tv(
 select lives_ok(format($$select rpc_home_command(%L, 'volume_up')$$, pg_temp.tv()), '… volume up again');
 select lives_ok(format($$select rpc_home_command(%L, 'open_app', '{"app":"dialog_play"}')$$, pg_temp.tv()), '… opens Dialog Play');
 select lives_ok(format($$select rpc_home_command(%L, 'open_app', '{"app":"prime_video"}')$$, pg_temp.tv()), '… and Prime Video (migration 119)');
-select lives_ok(format($$select rpc_home_command(%L, 'key', '{"key":"CHANNEL_UP"}')$$, pg_temp.tv()), '… Channel up (migration 119)');
+select lives_ok(format($$select rpc_home_command(%L, 'key', '{"key":"CHANNEL_UP"}')$$, pg_temp.tv()), '… Channel up (migration 120)');
 select throws_ok(format($$select rpc_home_command(%L, 'key', '{"key":"POWER"}')$$, pg_temp.tv()), '23514', null, 'a key off the list is refused');
 select throws_ok(format($$select rpc_home_command(%L, 'key', '{"key":"KEYCODE_SETTINGS"}')$$, pg_temp.tv()), '23514', null, '… so is any other key');
 select throws_ok(format($$select rpc_home_command(%L, 'open_app', '{"app":"com.example.anything"}')$$, pg_temp.tv()), '23514', null, 'an app off the list is refused');

@@ -1,9 +1,6 @@
--- Phase 8c fix (v0.15.1): Prime Video joins the apps Gedara can open on the TV, and Settings and
--- Channel up / down join the keys (Didula's choice). Only rpc_home_command
--- changes (replaces migration 118's):
---   keys: DPAD_UP | DPAD_DOWN | DPAD_LEFT | DPAD_RIGHT | DPAD_CENTER | BACK | HOME | SETTINGS |
---         CHANNEL_UP | CHANNEL_DOWN
---   apps: youtube | netflix | apple_tv | prime_video | dialog_play.
+-- Phase 8c fix (v0.15.1): Prime Video joins the apps Gedara can open on the TV (Didula's choice).
+-- Only rpc_home_command changes (replaces migration 118's): the app list is now
+--   youtube | netflix | apple_tv | prime_video | dialog_play.
 -- The bridge (gedara-home 0.3.1) opens each by its link (https://www.youtube.com …), because the Xiaomi
 -- TV ignores a bare package name: Home Assistant accepted those and nothing opened.
 
@@ -69,7 +66,7 @@ begin
   elsif p_action in ('play_pause', 'volume_up', 'volume_down', 'volume_mute') and v_e.kind = 'tv' then
     null;
   elsif p_action = 'key' and v_e.kind = 'tv' then
-    if coalesce(v_a ->> 'key', '') not in ('DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME', 'SETTINGS', 'CHANNEL_UP', 'CHANNEL_DOWN') then
+    if coalesce(v_a ->> 'key', '') not in ('DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME') then
       raise exception 'not a TV key Gedara can press' using errcode = '23514';
     end if;
     v_out := jsonb_build_object('key', v_a ->> 'key');
