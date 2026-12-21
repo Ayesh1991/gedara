@@ -11,7 +11,7 @@
 - An app tap now waits for the TV's answer and says so when it fails; the card shows "YouTube",
   "Netflix", "Home screen" instead of Android package names (and never "com.google.android.tv.remote.service"),
   and a long name wraps instead of running off the card.
-- **More remote keys:** Settings, EXIT and channel − / + under the arrows. Bridge gedara-home 0.3.3.
+- **More remote keys:** Settings and channel − / + under the arrows. Bridge gedara-home 0.3.3.
 
 ## 0.15.0 — Phase 8c: the TV on the House page
 - **The living-room TV in Gedara** (Xiaomi Google TV through Home Assistant's Android TV Remote

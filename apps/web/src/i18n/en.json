@@ -3512,12 +3512,10 @@
         "BACK": "Back",
         "HOME": "Home",
         "SETTINGS": "Settings",
-        "ESCAPE": "Exit",
         "CHANNEL_UP": "Channel up",
         "CHANNEL_DOWN": "Channel down"
       },
       "moreKeys": "Settings, exit and channels",
-      "exit": "EXIT",
       "chUp": "CH+",
       "chDown": "CH−",
       "apps": "Open an app",

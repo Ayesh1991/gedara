@@ -89,7 +89,7 @@ ALLOWED = {
     ("media_player", "key"), ("media_player", "open_app"),
 }
 TV_PLATFORM = "androidtv_remote"
-TV_KEYS = {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME", "SETTINGS", "ESCAPE", "CHANNEL_UP", "CHANNEL_DOWN"}  # ESCAPE = the remote's Exit
+TV_KEYS = {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME", "SETTINGS", "CHANNEL_UP", "CHANNEL_DOWN"}
 # Gedara's app name → what HA's remote.turn_on opens (its `activity`). Links, not package names:
 # the Xiaomi TV ignored a bare package (HA accepted it, nothing opened) but opens these links in the
 # app (tested from HA Developer Tools, 2026-12-20). None: not known yet, refused until it is.

@@ -59,8 +59,6 @@ export const TV_KEYS = [
   'BACK',
   'HOME',
   'SETTINGS',
-  /** The remote's Exit button (Android has no EXIT key). */
-  'ESCAPE',
   'CHANNEL_UP',
   'CHANNEL_DOWN',
 ] as const;

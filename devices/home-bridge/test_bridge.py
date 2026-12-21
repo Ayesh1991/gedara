@@ -258,7 +258,7 @@ class Tv(unittest.TestCase):
         self.assertEqual(b.then_ok(dp, "remote.mitv_axfu0"), ("remote", "send_command", {"command": "DPAD_CENTER"}, "remote.mitv_axfu0"))  # … then Open
         self.assertIsNone(b.then_ok({**dp, "args": {"app": "netflix"}}, "remote.mitv_axfu0"))  # the others open by themselves
         self.assertIsNone(b.then_ok({**dp, "action": "key"}, "remote.mitv_axfu0"))
-        self.assertEqual(b.TV_KEYS, {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME", "SETTINGS", "ESCAPE", "CHANNEL_UP", "CHANNEL_DOWN"})
+        self.assertEqual(b.TV_KEYS, {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME", "SETTINGS", "CHANNEL_UP", "CHANNEL_DOWN"})
 
 
 class Address(unittest.TestCase):

@@ -149,9 +149,6 @@ export function TvCard({ e, canWrite, act, busy }: { e: HomeEntity; canWrite: bo
             <Pad label={t('house.tv.keys.SETTINGS')} disabled={!live} onPress={() => press('key', { key: 'SETTINGS' })}>
               <Settings className="h-5 w-5" aria-hidden />
             </Pad>
-            <Pad label={t('house.tv.keys.ESCAPE')} disabled={!live} onPress={() => press('key', { key: 'ESCAPE' })} className="font-display text-[11.5px] font-semibold">
-              {t('house.tv.exit')}
-            </Pad>
             <Pad label={t('house.tv.keys.CHANNEL_DOWN')} disabled={!live} onPress={() => press('key', { key: 'CHANNEL_DOWN' })} className="font-display text-[12px] font-semibold">
               {t('house.tv.chDown')}
             </Pad>
