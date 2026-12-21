@@ -250,7 +250,7 @@ describe('Phase 8c: the TV', () => {
   });
 
   it('the keys and apps are exactly the fixed lists', () => {
-    expect([...TV_KEYS]).toEqual(['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME']);
+    expect([...TV_KEYS]).toEqual(['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME', 'SETTINGS', 'CHANNEL_UP', 'CHANNEL_DOWN']);
     expect([...TV_APPS]).toEqual(['youtube', 'netflix', 'apple_tv', 'prime_video', 'dialog_play']);
   });
 

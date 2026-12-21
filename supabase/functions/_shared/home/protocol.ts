@@ -50,7 +50,18 @@ export const ACTIONS = [
 ] as const;
 export type HomeAction = (typeof ACTIONS)[number];
 /** The TV keys Gedara can press (remote.send_command); checked again in SQL and on the Pi. */
-export const TV_KEYS = ['DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'DPAD_CENTER', 'BACK', 'HOME'] as const;
+export const TV_KEYS = [
+  'DPAD_UP',
+  'DPAD_DOWN',
+  'DPAD_LEFT',
+  'DPAD_RIGHT',
+  'DPAD_CENTER',
+  'BACK',
+  'HOME',
+  'SETTINGS',
+  'CHANNEL_UP',
+  'CHANNEL_DOWN',
+] as const;
 export type TvKey = (typeof TV_KEYS)[number];
 /** The apps Gedara can open; the bridge maps each to its Android package. */
 export const TV_APPS = ['youtube', 'netflix', 'apple_tv', 'prime_video', 'dialog_play'] as const;

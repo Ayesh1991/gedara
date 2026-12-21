@@ -14,6 +14,7 @@ import {
   Pause,
   Play,
   Plus,
+  Settings,
   Tv,
   Volume2,
   VolumeX,
@@ -141,6 +142,18 @@ export function TvCard({ e, canWrite, act, busy }: { e: HomeEntity; canWrite: bo
             </div>
             <Pad label={t('house.tv.keys.HOME')} disabled={!live} onPress={() => press('key', { key: 'HOME' })}>
               <HomeIcon className="h-5 w-5" aria-hidden />
+            </Pad>
+          </div>
+
+          <div className="flex items-center justify-center gap-3" role="group" aria-label={t('house.tv.moreKeys')}>
+            <Pad label={t('house.tv.keys.SETTINGS')} disabled={!live} onPress={() => press('key', { key: 'SETTINGS' })}>
+              <Settings className="h-5 w-5" aria-hidden />
+            </Pad>
+            <Pad label={t('house.tv.keys.CHANNEL_DOWN')} disabled={!live} onPress={() => press('key', { key: 'CHANNEL_DOWN' })} className="font-display text-[12px] font-semibold">
+              {t('house.tv.chDown')}
+            </Pad>
+            <Pad label={t('house.tv.keys.CHANNEL_UP')} disabled={!live} onPress={() => press('key', { key: 'CHANNEL_UP' })} className="font-display text-[12px] font-semibold">
+              {t('house.tv.chUp')}
             </Pad>
           </div>
 

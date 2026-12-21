@@ -238,7 +238,7 @@ class Tv(unittest.TestCase):
 
     def test_tv_refusals(self):
         bad = [
-            ("key", {"key": "POWER"}), ("key", {"key": "SETTINGS"}), ("key", {"key": ["DPAD_UP"]}), ("key", {}),
+            ("key", {"key": "POWER"}), ("key", {"key": "POWER_OFF"}), ("key", {"key": "INPUT"}), ("key", {"key": ["DPAD_UP"]}), ("key", {}),
             ("open_app", {"app": "com.netflix.ninja"}), ("open_app", {"app": "settings"}), ("open_app", {}),
             ("set_temperature", {"temperature": 24}), ("toggle", {}), ("play_media", {"media_content_id": "x"}),
         ]
@@ -252,9 +252,13 @@ class Tv(unittest.TestCase):
 
     def test_apps_and_keys_match_gedara(self):
         self.assertEqual(set(b.TV_APPS), {"youtube", "netflix", "apple_tv", "prime_video", "dialog_play"})
-        with self.assertRaises(b.Refused):  # Dialog Play's id isn't known yet
-            b.plan_call({"entity_id": TV["entity_id"], "action": "open_app", "args": {"app": "dialog_play"}}, TV_KNOWN, REMOTES)
-        self.assertEqual(b.TV_KEYS, {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME"})
+        dp = {"entity_id": TV["entity_id"], "action": "open_app", "args": {"app": "dialog_play"}}
+        self.assertEqual(b.plan_call(dp, TV_KNOWN, REMOTES),  # its store page (no link opens the app) …
+                         ("remote", "turn_on", {"activity": "https://play.google.com/store/apps/details?id=com.dialog.app.atv"}, "remote.mitv_axfu0"))
+        self.assertEqual(b.then_ok(dp, "remote.mitv_axfu0"), ("remote", "send_command", {"command": "DPAD_CENTER"}, "remote.mitv_axfu0"))  # … then Open
+        self.assertIsNone(b.then_ok({**dp, "args": {"app": "netflix"}}, "remote.mitv_axfu0"))  # the others open by themselves
+        self.assertIsNone(b.then_ok({**dp, "action": "key"}, "remote.mitv_axfu0"))
+        self.assertEqual(b.TV_KEYS, {"DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME", "SETTINGS", "CHANNEL_UP", "CHANNEL_DOWN"})
 
 
 class Address(unittest.TestCase):

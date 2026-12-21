@@ -5,10 +5,10 @@ set local search_path = public, extensions;
 
 select plan(5);
 
-select is(schema_version(), 119, 'schema_version is 119 (Prime Video on the TV)');
+select is(schema_version(), 120, 'schema_version is 120 (Settings and channel keys on the TV)');
 
 set local role anon;
-select is(schema_version(), 119, 'anon can call schema_version()');
+select is(schema_version(), 120, 'anon can call schema_version()');
 select throws_ok($$select * from app_meta$$, '42501', null, 'anon cannot read app_meta');
 
 reset role;
